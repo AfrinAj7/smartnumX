@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import { WorkspaceShell } from "@/web-client/components/layout/WorkspaceShell";
-import { auth, signOut } from "@/lib/auth";
+import { getSession, signOut } from "@/lib/auth";
 import { hasRole } from "@/lib/rbac";
 
 export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const session = await auth();
+  const session = await getSession();
   if (!session?.user) redirect("/sign-in?callbackUrl=%2Fadmin");
   if (session.user.status !== "ACTIVE") {
     await signOut({ redirectTo: "/sign-in?error=suspended" });

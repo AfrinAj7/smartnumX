@@ -84,7 +84,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: "Aptos", "Segoe UI", sans-serif;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
 }
 
 a {
@@ -93,7 +93,7 @@ a {
 
 h1,
 h2 {
-  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-family: var(--font-poppins), "Poppins", sans-serif;
 }
 
 .welcome {
@@ -12772,4 +12772,3 @@ html {
     padding: 3rem 0;
   }
 }
-

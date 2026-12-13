@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
@@ -7,6 +8,9 @@ import { authMailer } from "@/lib/mail";
 import { db } from "@/lib/db";
 import { authenticateCredentials } from "@/server/auth/auth-service";
 import { PrismaAuthRepository } from "@/server/auth/prisma-auth-repository";
+import type { AppRole } from "@/lib/rbac";
+
+const JWT_DB_RECHECK_MS = 60_000;
 
 const providers = [
   Credentials({
@@ -64,14 +68,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async signIn({ user }) {
       return user.status !== "SUSPENDED" && !user.deletedAt;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
+      const now = Date.now();
       if (user) {
         token.sub = user.id;
         token.role = user.role ?? "STUDENT";
         token.status = user.status ?? "ACTIVE";
         token.mustChangePassword = user.mustChangePassword ?? false;
+        token.dbCheckedAt = now;
+        return token;
       }
-      if (token.sub) {
+      const lastChecked = typeof token.dbCheckedAt === "number" ? token.dbCheckedAt : 0;
+      const shouldRecheck = trigger === "update" || now - lastChecked > JWT_DB_RECHECK_MS;
+      if (token.sub && shouldRecheck) {
         const currentUser = await db.user.findFirst({
           where: { id: token.sub, deletedAt: null },
           select: { role: true, status: true, mustChangePassword: true },
@@ -79,6 +88,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role = currentUser?.role ?? "STUDENT";
         token.status = currentUser?.status ?? "SUSPENDED";
         token.mustChangePassword = currentUser?.mustChangePassword ?? true;
+        token.dbCheckedAt = now;
       }
       return token;
     },
@@ -151,3 +161,31 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   trustHost: true,
 });
+
+export const getSession = cache(() => auth());
+
+/**
+ * Direct DB verification for sensitive mutations (payments, admin writes)
+ * so suspended users or demoted roles are rejected immediately regardless of the 60s JWT cache.
+ */
+export async function requireFreshSessionUser(allowedRoles?: readonly AppRole[]) {
+  const session = await getSession();
+  if (!session?.user?.id) {
+    return { error: "Authentication required.", status: 401 as const, user: null };
+  }
+
+  const freshUser = await db.user.findFirst({
+    where: { id: session.user.id, deletedAt: null },
+    select: { id: true, role: true, status: true, mustChangePassword: true },
+  });
+
+  if (!freshUser || freshUser.status !== "ACTIVE") {
+    return { error: "Account is suspended or inactive.", status: 403 as const, user: null };
+  }
+
+  if (allowedRoles && !allowedRoles.includes(freshUser.role)) {
+    return { error: "Insufficient permissions.", status: 403 as const, user: null };
+  }
+
+  return { error: null, status: 200 as const, user: freshUser };
+}

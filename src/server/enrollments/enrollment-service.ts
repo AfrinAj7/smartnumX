@@ -1,5 +1,11 @@
 import { db } from "@/lib/db";
-import { EnrollmentStatus, EnrollmentSource, Prisma } from "@prisma/client";
+import {
+  DeliveryMode,
+  EnrollmentSource,
+  EnrollmentStatus,
+  Prisma,
+  ProductType,
+} from "@prisma/client";
 
 export async function listUserEnrollments(userId: string) {
   const enrollments = await db.enrollment.findMany({
@@ -165,9 +171,43 @@ export async function manualEnrollUser(params: {
   actorId: string;
   reason?: string;
   validityDays?: number;
+  deliveryMode?: DeliveryMode;
   ip?: string;
 }) {
-  const { userId, courseId, actorId, reason, validityDays, ip } = params;
+  const { userId: userIdentifier, courseId, actorId, reason, validityDays, deliveryMode, ip } = params;
+  const trimmedIdentifier = userIdentifier.trim();
+
+  const [targetUser, targetCourse] = await Promise.all([
+    db.user.findFirst({
+      where: {
+        deletedAt: null,
+        OR: [
+          { id: trimmedIdentifier },
+          { email: trimmedIdentifier.toLowerCase() },
+        ],
+      },
+      select: { id: true, status: true },
+    }),
+    db.course.findFirst({
+      where: { id: courseId, deletedAt: null },
+      select: { id: true, productType: true, mode: true },
+    }),
+  ]);
+
+  if (!targetUser) {
+    throw new Error(`No student account found for "${trimmedIdentifier}". Please verify the email or user ID.`);
+  }
+  if (targetUser.status !== "ACTIVE") {
+    throw new Error("This student account is suspended and cannot be enrolled.");
+  }
+  if (!targetCourse) {
+    throw new Error("Selected course or batch was not found.");
+  }
+
+  const resolvedMode: DeliveryMode | null =
+    targetCourse.productType === ProductType.COURSE
+      ? deliveryMode ?? (targetCourse.mode === "ONLINE" ? DeliveryMode.ONLINE : DeliveryMode.PHYSICAL)
+      : null;
 
   let expiresAt: Date | null = null;
   if (validityDays && validityDays > 0) {
@@ -177,19 +217,23 @@ export async function manualEnrollUser(params: {
 
   const enrollment = await db.enrollment.upsert({
     where: {
-      userId_courseId: { userId, courseId },
+      userId_courseId: { userId: targetUser.id, courseId: targetCourse.id },
     },
     update: {
       status: EnrollmentStatus.ACTIVE,
       expiresAt,
       startedAt: new Date(),
       source: EnrollmentSource.MANUAL,
+      deliveryMode: resolvedMode,
+      createdById: actorId,
     },
     create: {
-      userId,
-      courseId,
+      userId: targetUser.id,
+      courseId: targetCourse.id,
       source: EnrollmentSource.MANUAL,
       status: EnrollmentStatus.ACTIVE,
+      deliveryMode: resolvedMode,
+      createdById: actorId,
       expiresAt,
       startedAt: new Date(),
     },
@@ -202,8 +246,9 @@ export async function manualEnrollUser(params: {
       entityType: "Enrollment",
       entityId: enrollment.id,
       after: {
-        userId,
-        courseId,
+        userId: targetUser.id,
+        courseId: targetCourse.id,
+        deliveryMode: resolvedMode,
         reason: reason || "Manual grant by administrator",
         expiresAt,
       },

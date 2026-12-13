@@ -116,11 +116,61 @@ export class PrismaAuthRepository implements AuthRepository {
       if (consumed.count !== 1) return null;
 
       if (purpose === AuthTokenPurpose.EMAIL_VERIFICATION) {
-        return transaction.user.update({
+        const verifiedUser = await transaction.user.update({
           where: { id: token.userId },
           data: { emailVerified: token.user.emailVerified ?? now },
           select: authUserSelect,
         });
+
+        // Auto-link any pre-added StudentIdentity matching this verified email
+        const emailLower = verifiedUser.email.trim().toLowerCase();
+        const identity = await transaction.studentIdentity.findUnique({
+          where: { emailLower },
+          include: {
+            rosterEntries: {
+              where: { status: "ACTIVE" },
+              select: { courseId: true },
+            },
+          },
+        });
+
+        if (identity) {
+          if (!identity.userId) {
+            await transaction.studentIdentity.update({
+              where: { id: identity.id },
+              data: { userId: verifiedUser.id, linkedAt: now },
+            });
+          }
+          for (const entry of identity.rosterEntries) {
+            const existingEnr = await transaction.enrollment.findUnique({
+              where: {
+                userId_courseId: {
+                  userId: verifiedUser.id,
+                  courseId: entry.courseId,
+                },
+              },
+            });
+            if (!existingEnr) {
+              await transaction.enrollment.create({
+                data: {
+                  userId: verifiedUser.id,
+                  courseId: entry.courseId,
+                  source: "ADMIN_ROSTER",
+                  deliveryMode: "PHYSICAL",
+                  status: "ACTIVE",
+                  startedAt: now,
+                },
+              });
+            } else if (existingEnr.status === "ACTIVE" && !existingEnr.deliveryMode) {
+              await transaction.enrollment.update({
+                where: { id: existingEnr.id },
+                data: { deliveryMode: "PHYSICAL" },
+              });
+            }
+          }
+        }
+
+        return verifiedUser;
       }
       return token.user;
     });

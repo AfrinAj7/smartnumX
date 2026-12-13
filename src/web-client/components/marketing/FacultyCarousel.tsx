@@ -1,60 +1,203 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HomepageContent } from "@/server/site-content/homepage";
 
 type Faculty = HomepageContent["faculty"][number];
 type DemoVideo = HomepageContent["demoVideos"][number];
 
-function getYoutubeEmbedUrl(value: string) {
-  try {
-    const url = new URL(value);
-    const host = url.hostname.replace(/^www\./, "");
-    let videoId = "";
-    if (host === "youtu.be") videoId = url.pathname.slice(1);
-    if (host === "youtube.com" || host === "m.youtube.com") {
-      if (url.pathname === "/watch") videoId = url.searchParams.get("v") ?? "";
-      if (/^\/(embed|shorts)\//.test(url.pathname)) videoId = url.pathname.split("/")[2] ?? "";
-    }
-    return /^[a-zA-Z0-9_-]{11}$/.test(videoId)
-      ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`
-      : "";
-  } catch {
-    return "";
-  }
-}
-
 const DEFAULT_COMPANION_FACULTY: Faculty[] = [
   {
     name: "Dr. Shweta Agrawal",
-    subject: "Higher Mathematics & Competitive Exams",
-    qualification: "Ph.D. | M.Sc in Mathematics | Assistant Professor | Lead Educator",
-    experience:
-      "Accomplished mathematician and researcher with a Ph.D. in Mathematics and extensive academic experience as an Assistant Professor. She specializes in breaking down complex concepts for Board exams, IIT-JEE Mains & Advanced, and Olympiad aspirants through conceptual clarity and first principles.",
-    photoUrl:
-      "https://content.jdmagicbox.com/v2/comp/meerut/y7/9999px121.x121.240511122551.s5y7/catalogue/dr-shweta-agarwal-garh-rd-meerut-meerut-cancer-hospitals-pftrp2h0ro.jpg",
+    subject: "Mathematics",
+    qualification: "Ph.D. Mathematics",
+    experience: "",
+    photoUrl: "/images/editorial/Confident Mathematics Teacher Portrait.png",
     approved: true,
   },
   {
-    name: "Senior JEE Problem-Solving Specialist",
-    subject: "Advanced Mathematics & JEE Mains / Advanced",
-    qualification: "M.Tech / M.Sc Mathematics · 10+ Years Mentorship",
-    experience:
-      "Specialized in multi-concept synthesis linking coordinate geometry, algebra, and vectors. Expert in error-reduction techniques and time management strategies for IIT-JEE aspirants.",
-    photoUrl: "/images/why-smartnum-tutor.jpg",
+    name: "Senior JEE Specialist",
+    subject: "Advanced Maths",
+    qualification: "IIT-JEE Mentorship",
+    experience: "",
+    photoUrl: "/images/editorial/Senior JEE Specialist.png",
     approved: true,
   },
   {
     name: "Foundation & Olympiad Mentor",
-    subject: "Mathematics & Logical Reasoning (Classes 9–10)",
-    qualification: "B.Tech & Olympiad Coach · 8+ Years Experience",
-    experience:
-      "Dedicated to building rock-solid mathematical intuition for Classes 9 and 10 students. Focuses on elimination of fear in algebra, geometry proofs, and Olympiad-level puzzle solving.",
-    photoUrl: "/images/Confident Mathematics Teacher Portrait.png",
+    subject: "Olympiad Maths",
+    qualification: "Olympiad & Foundation",
+    experience: "",
+    photoUrl: "/images/why-smartnum-tutor.jpg",
     approved: true,
   },
 ];
+
+function resolveFacultyPhoto(person: Faculty, index: number): string {
+  const url = person.photoUrl?.trim() || "";
+  if (
+    !url ||
+    url.includes("jdmagicbox.com") ||
+    url === "/images/Confident Mathematics Teacher Portrait.png"
+  ) {
+    return DEFAULT_COMPANION_FACULTY[index % DEFAULT_COMPANION_FACULTY.length]
+      .photoUrl;
+  }
+  return url;
+}
+
+function getSubjectBadgeMeta(subject: string, index: number) {
+  const lower = subject.toLowerCase();
+  if (lower.includes("olymp") || index % 3 === 2) {
+    return {
+      label: lower.includes("olymp") ? "Olympiad Maths" : subject || "Olympiad Maths",
+      bg: "bg-[#F2ECFF]",
+      iconType: "olympiad" as const,
+    };
+  }
+  if (lower.includes("jee") || lower.includes("adv") || index % 3 === 1) {
+    return {
+      label: lower.includes("adv") ? "Advanced Maths" : subject || "Advanced Maths",
+      bg: "bg-[#FFF2E6]",
+      iconType: "advanced" as const,
+    };
+  }
+  return {
+    label: lower === "mathematics" ? "Mathematics" : subject || "Mathematics",
+    bg: "bg-[#EAF5FF]",
+    iconType: "math" as const,
+  };
+}
+
+function SubjectBadgeIcon({ type }: { type: "math" | "advanced" | "olympiad" }) {
+  if (type === "math") {
+    return (
+      <span
+        aria-hidden="true"
+        className="text-sm font-extrabold leading-none text-[#FF7900]"
+      >
+        &Sigma;
+      </span>
+    );
+  }
+  if (type === "advanced") {
+    return (
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#FF7900"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M9 3h6" />
+        <path d="M10 3v6l-5 8.5A2 2 0 0 0 6.7 20h10.6a2 2 0 0 0 1.7-2.5L14 9V3" />
+        <path d="M7.5 15h9" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#E11D48"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="9" r="5" />
+      <path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7" />
+    </svg>
+  );
+}
+
+function FacultyCard({
+  person,
+  index,
+  onViewLectures,
+}: {
+  person: Faculty;
+  index: number;
+  onViewLectures: () => void;
+}) {
+  const photoUrl = resolveFacultyPhoto(person, index);
+  const badge = getSubjectBadgeMeta(person.subject, index);
+
+  return (
+    <article className="flex w-[86%] sm:w-[70%] md:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] shrink-0 snap-start flex-col overflow-hidden rounded-[24px] border border-[#E1ECF8] bg-white shadow-[0_14px_34px_-16px_rgba(9,38,95,0.14)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_20px_40px_-16px_rgba(9,38,95,0.2)]">
+      {/* Large Faculty Portrait with Blue Diagonal Bottom-Right Accent */}
+      <div className="relative h-[240px] sm:h-[280px] lg:h-[305px] w-full overflow-hidden bg-[#EAF5FF]">
+        <Image
+          src={photoUrl}
+          alt={`Portrait of ${person.name}`}
+          fill
+          sizes="(max-width: 767px) 86vw, (max-width: 1199px) 48vw, 380px"
+          className="object-cover object-top"
+          loading="lazy"
+          unoptimized
+        />
+        {/* Blue diagonal corner accent */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 80 80"
+          className="pointer-events-none absolute right-0 bottom-0 h-14 w-14 sm:h-16 sm:w-16"
+        >
+          <polygon points="80,10 80,80 10,80" fill="#0785F5" />
+        </svg>
+      </div>
+
+      {/* Minimal Card Body */}
+      <div className="flex flex-1 flex-col items-center justify-between px-4 pt-5 pb-5 sm:px-5 sm:pb-6 text-center">
+        <div className="flex flex-col items-center">
+          <h3
+            className="font-extrabold tracking-tight text-[#09265F]"
+            style={{
+              fontSize: "clamp(1.125rem, 1.45vw, 1.375rem)",
+              lineHeight: 1.25,
+            }}
+          >
+            {person.name}
+          </h3>
+
+          {/* Single Subject Specialty Badge */}
+          <span
+            className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs sm:text-[13px] font-bold text-[#09265F] ${badge.bg}`}
+          >
+            <SubjectBadgeIcon type={badge.iconType} />
+            <span>{badge.label}</span>
+          </span>
+        </div>
+
+        {/* Two Equal-Height Action Buttons Side-by-Side */}
+        <div className="mt-5 flex w-full items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onViewLectures}
+            className="inline-flex min-h-[44px] sm:min-h-[48px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#09265F] px-3 py-2 text-xs sm:text-[13px] font-bold text-white transition duration-200 hover:bg-[#061D49] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#09265F] focus-visible:ring-offset-2"
+          >
+            <span>View Lectures</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+
+          <Link
+            href="#book-demo"
+            className="inline-flex min-h-[44px] sm:min-h-[48px] flex-1 items-center justify-center whitespace-nowrap rounded-full border-2 border-[#FF7900] bg-white px-3 py-2 text-xs sm:text-[13px] font-bold text-[#FF7900] transition duration-200 hover:bg-[#FFF5EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7900] focus-visible:ring-offset-2"
+          >
+            Book a Demo
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export function FacultyCarousel({
   faculty,
@@ -64,71 +207,58 @@ export function FacultyCarousel({
 }) {
   const approvedFaculty = faculty.filter((f) => f.approved);
   const facultyList =
-    approvedFaculty.length >= 2
+    approvedFaculty.length >= 3
       ? approvedFaculty
-      : approvedFaculty.length === 1
-        ? [
-          approvedFaculty[0],
+      : approvedFaculty.length > 0
+      ? [
+          ...approvedFaculty,
           ...DEFAULT_COMPANION_FACULTY.filter(
-            (c) => c.name !== approvedFaculty[0].name
+            (c) => !approvedFaculty.some((a) => a.name === c.name),
           ),
-        ]
-        : DEFAULT_COMPANION_FACULTY;
+        ].slice(0, 3)
+      : DEFAULT_COMPANION_FACULTY;
 
   const trackRef = useRef<HTMLDivElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
+  const [activeIndex, setActiveIndex] = useState(0);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
-  const [activeFacultyIndex, setActiveFacultyIndex] = useState(0);
-  const [activeVideoModal, setActiveVideoModal] = useState<DemoVideo | null>(null);
 
-  useEffect(() => {
-    const element = dialogRef.current;
-    if (!element) return;
-    if (activeVideoModal && !element.open) {
-      element.showModal();
-    }
-    if (!activeVideoModal && element.open) {
-      element.close();
-    }
-  }, [activeVideoModal]);
+  // Mouse drag support
+  const isDraggingRef = useRef(false);
+  const startXRef = useRef(0);
+  const scrollLeftRef = useRef(0);
 
-  const checkScroll = useCallback(() => {
+  const checkScrollState = useCallback(() => {
     const el = trackRef.current;
     if (!el) return;
-    const isAtStart = el.scrollLeft <= 8;
-    const isAtEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 8;
-    setCanScrollLeft(!isAtStart);
-    setCanScrollRight(!isAtEnd);
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 8);
 
     const firstCard = el.firstElementChild as HTMLElement | null;
-    const cardWidth = firstCard ? firstCard.offsetWidth + 24 : 380;
-    const current = Math.round(el.scrollLeft / cardWidth);
-    setActiveFacultyIndex(
-      Math.min(Math.max(0, current), Math.max(0, facultyList.length - 1))
-    );
+    const cardStep = firstCard ? firstCard.offsetWidth + 24 : 360;
+    const idx = Math.round(el.scrollLeft / cardStep);
+    setActiveIndex(Math.min(Math.max(0, idx), Math.max(0, facultyList.length - 1)));
   }, [facultyList.length]);
 
   useEffect(() => {
     const el = trackRef.current;
     if (!el) return;
-    checkScroll();
-    el.addEventListener("scroll", checkScroll, { passive: true });
-    window.addEventListener("resize", checkScroll);
+    checkScrollState();
+    el.addEventListener("scroll", checkScrollState, { passive: true });
+    window.addEventListener("resize", checkScrollState);
     return () => {
-      el.removeEventListener("scroll", checkScroll);
-      window.removeEventListener("resize", checkScroll);
+      el.removeEventListener("scroll", checkScrollState);
+      window.removeEventListener("resize", checkScrollState);
     };
-  }, [checkScroll]);
+  }, [checkScrollState]);
 
   const scrollByDirection = (direction: "left" | "right") => {
     const el = trackRef.current;
     if (!el) return;
     const firstCard = el.firstElementChild as HTMLElement | null;
-    const cardWidth = firstCard ? firstCard.offsetWidth + 24 : 380;
+    const step = firstCard ? firstCard.offsetWidth + 24 : 360;
     el.scrollBy({
-      left: direction === "left" ? -cardWidth : cardWidth,
+      left: direction === "left" ? -step : step,
       behavior: "smooth",
     });
   };
@@ -137,205 +267,225 @@ export function FacultyCarousel({
     const el = trackRef.current;
     if (!el) return;
     const firstCard = el.firstElementChild as HTMLElement | null;
-    const cardWidth = firstCard ? firstCard.offsetWidth + 24 : 380;
+    const step = firstCard ? firstCard.offsetWidth + 24 : 360;
     el.scrollTo({
-      left: index * cardWidth,
+      left: index * step,
       behavior: "smooth",
     });
-    setActiveFacultyIndex(index);
+    setActiveIndex(index);
   };
 
-  const scrollToMasterclasses = () => {
-    const el = document.getElementById("demo-videos") || document.getElementById("course-explorer");
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+  const scrollToLectures = () => {
+    const target = document.getElementById("demo-classes");
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
 
   return (
-    <div className="faculty-showcase-wrapper" role="region" aria-label="SmartNum Faculty & Masterclasses">
-      {/* 1. TOP CAROUSEL CONTROLS */}
-      <div className="faculty-carousel-header">
-        <div className="faculty-meta-wrap">
-          <span className="faculty-count-chip">
-            <span className="faculty-spark-dot" aria-hidden="true" />
-            {facultyList.length} Academic Mentors · Ph.D. &amp; Subject Specialists
+    <div className="relative z-10 w-full">
+      {/* Top Row: Heading ("Our Faculty") + 3 Expertise Pill Badges */}
+      <div className="mb-8 flex flex-col items-center justify-between gap-5 md:mb-10 lg:flex-row lg:items-center">
+        <h2
+          id="teachers-title"
+          className="font-extrabold tracking-tight text-[#09265F] text-center lg:text-left"
+          style={{
+            fontSize: "clamp(2.375rem, 4.6vw, 4.4rem)",
+            lineHeight: 1.06,
+          }}
+        >
+          Our{" "}
+          <span className="relative inline-block text-[#FF7900]">
+            Faculty
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 220 16"
+              fill="none"
+              className="absolute -bottom-1.5 left-0 h-3 w-full text-[#FF7900]"
+              preserveAspectRatio="none"
+            >
+              <path
+                d="M4 11C64 4 156 3 216 10"
+                stroke="currentColor"
+                strokeWidth="4.5"
+                strokeLinecap="round"
+              />
+            </svg>
           </span>
-        </div>
+        </h2>
 
-        <div className="faculty-carousel-arrows">
-          <button
-            type="button"
-            className={`faculty-arrow-btn ${!canScrollLeft ? "is-disabled" : ""}`}
-            onClick={() => scrollByDirection("left")}
-            disabled={!canScrollLeft}
-            aria-label="Previous faculty member"
-            title="Previous mentor"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M19 12H5M12 19l-7-7 7-7" />
+        {/* 3 Expertise Pill Badges (horizontally scrollable on narrow mobile without visible scrollbar) */}
+        <div className="flex w-full max-w-full items-center gap-2.5 overflow-x-auto pb-1 sm:justify-center lg:w-auto lg:justify-end lg:overflow-visible lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#DCEAFF] bg-white px-4 py-2 text-xs sm:text-sm font-bold text-[#09265F] shadow-xs">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0785F5"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+              <path d="M6 12v5c3 3 9 3 12 0v-5" />
             </svg>
-          </button>
-          <button
-            type="button"
-            className={`faculty-arrow-btn ${!canScrollRight ? "is-disabled" : ""}`}
-            onClick={() => scrollByDirection("right")}
-            disabled={!canScrollRight}
-            aria-label="Next faculty member"
-            title="Next mentor"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 12h14M12 5l7 7-7 7" />
+            <span>Board Experts</span>
+          </span>
+
+          <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#DCEAFF] bg-white px-4 py-2 text-xs sm:text-sm font-bold text-[#09265F] shadow-xs">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#FF7900"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+              <path d="M4 22h16" />
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
-          </button>
+            <span>JEE Specialists</span>
+          </span>
+
+          <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#DCEAFF] bg-white px-4 py-2 text-xs sm:text-sm font-bold text-[#09265F] shadow-xs">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0785F5"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="9" r="5" />
+              <path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7" />
+            </svg>
+            <span>Olympiad Mentors</span>
+          </span>
         </div>
       </div>
 
-      {/* 2. HORIZONTAL SCROLL CAROUSEL TRACK */}
-      <div className="faculty-carousel-track" ref={trackRef}>
-        {facultyList.map((person, idx) => {
-          const isLead = person.name.toLowerCase().includes("Shweta");
+      {/* Carousel Container with Outer Edge Circular Arrows */}
+      <div className="relative flex items-center">
+        {/* Left Outer Arrow */}
+        <button
+          type="button"
+          onClick={() => scrollByDirection("left")}
+          disabled={!canScrollLeft}
+          aria-label="Previous faculty member"
+          className={`hidden md:inline-flex absolute -left-4 lg:-left-6 z-20 h-11 w-11 items-center justify-center rounded-full border border-[#DCEAFF] bg-white text-[#09265F] shadow-md transition ${
+            canScrollLeft
+              ? "hover:border-[#0785F5] hover:bg-[#EAF5FF]"
+              : "opacity-45 cursor-not-allowed"
+          }`}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
 
-          return (
-            <article
+        {/* Scroll Track */}
+        <div
+          ref={trackRef}
+          onMouseDown={(e) => {
+            if (!trackRef.current) return;
+            isDraggingRef.current = true;
+            startXRef.current = e.pageX - trackRef.current.offsetLeft;
+            scrollLeftRef.current = trackRef.current.scrollLeft;
+          }}
+          onMouseMove={(e) => {
+            if (!isDraggingRef.current || !trackRef.current) return;
+            const x = e.pageX - trackRef.current.offsetLeft;
+            trackRef.current.scrollLeft = scrollLeftRef.current - (x - startXRef.current);
+          }}
+          onMouseUp={() => {
+            isDraggingRef.current = false;
+          }}
+          onMouseLeave={() => {
+            isDraggingRef.current = false;
+          }}
+          className="flex w-full cursor-grab active:cursor-grabbing gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {facultyList.map((person, idx) => (
+            <FacultyCard
               key={`${person.name}-${idx}`}
-              className={`faculty-card ${idx === activeFacultyIndex ? "is-active-card" : ""} ${isLead ? "is-lead-card" : ""}`}
-            >
-              <div className="faculty-card-header">
-                <div className="faculty-avatar-frame">
-                  {person.photoUrl ? (
-                    <Image
-                      src={person.photoUrl}
-                      alt={`Photo of ${person.name}`}
-                      fill
-                      sizes="(max-width: 600px) 100vw, 360px"
-                      className="faculty-avatar-img"
-                      unoptimized
-                    />
-                  ) : (
-                    <div className="faculty-avatar-placeholder">
-                      <span>SmartNum Mentor</span>
-                    </div>
-                  )}
-                  <div className="faculty-avatar-gradient" />
-                  <span className="faculty-role-badge">
-                    {isLead ? "★ Lead Faculty & Founder" : "Academic Mentor"}
-                  </span>
-                </div>
-              </div>
+              person={person}
+              index={idx}
+              onViewLectures={scrollToLectures}
+            />
+          ))}
+        </div>
 
-              <div className="faculty-card-body">
-                <div className="faculty-kicker-row">
-                  <span className="faculty-kicker-text">SMARTNUM EDUCATOR</span>
-                  {isLead && <span className="faculty-phd-pill">Ph.D. Mathematics</span>}
-                </div>
+        {/* Right Outer Arrow */}
+        <button
+          type="button"
+          onClick={() => scrollByDirection("right")}
+          disabled={!canScrollRight}
+          aria-label="Next faculty member"
+          className={`hidden md:inline-flex absolute -right-4 lg:-right-6 z-20 h-11 w-11 items-center justify-center rounded-full border border-[#DCEAFF] bg-white text-[#09265F] shadow-md transition ${
+            canScrollRight
+              ? "hover:border-[#0785F5] hover:bg-[#EAF5FF]"
+              : "opacity-45 cursor-not-allowed"
+          }`}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </div>
 
-                <h3 className="faculty-name">{person.name}</h3>
-
-                <p className="faculty-qualification">
-                  {person.qualification}
-                </p>
-
-                <div className="faculty-subject-tag">
-                  <span className="subject-icon" aria-hidden="true">📐</span>
-                  <span>{person.subject}</span>
-                </div>
-
-                <p className="faculty-bio">
-                  {person.experience}
-                </p>
-
-                <div className="faculty-card-actions">
-                  <button
-                    type="button"
-                    className="faculty-view-lectures-btn"
-                    onClick={scrollToMasterclasses}
-                  >
-                    <span>View Lectures &amp; Syllabus</span>
-                    <span className="btn-arrow" aria-hidden="true">↓</span>
-                  </button>
-
-                  <a className="faculty-book-demo-btn" href="#book-demo">
-                    Book 1-on-1 Demo →
-                  </a>
-                </div>
-              </div>
-            </article>
+      {/* Pagination Indicators */}
+      <div
+        className="mt-6 flex items-center justify-center gap-2"
+        role="tablist"
+        aria-label="Faculty slides"
+      >
+        {facultyList.map((person, idx) => {
+          const isActive = idx === activeIndex;
+          return (
+            <button
+              key={`dot-${person.name}-${idx}`}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-label={`View faculty ${idx + 1}: ${person.name}`}
+              onClick={() => scrollToIndex(idx)}
+              className={`h-2.5 rounded-full transition-all duration-200 ${
+                isActive ? "w-7 bg-[#FF7900]" : "w-2.5 bg-[#BFD9F8] hover:bg-[#8BB9F0]"
+              }`}
+            />
           );
         })}
       </div>
-
-      {/* Carousel Indicator Dots */}
-      <div className="faculty-carousel-indicators" role="tablist" aria-label="Faculty slides">
-        {facultyList.map((person, idx) => (
-          <button
-            key={`dot-faculty-${idx}`}
-            type="button"
-            className={`faculty-indicator-dot ${idx === activeFacultyIndex ? "is-active" : ""}`}
-            onClick={() => scrollToIndex(idx)}
-            aria-label={`Jump to faculty member ${idx + 1}: ${person.name}`}
-            title={`Mentor: ${person.name}`}
-          />
-        ))}
-      </div>
-
-      {/* 3. ACCESSIBLE VIDEO LIGHTBOX MODAL */}
-      <dialog
-        className="demo-video-dialog"
-        ref={dialogRef}
-        onClose={() => setActiveVideoModal(null)}
-        onCancel={() => setActiveVideoModal(null)}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setActiveVideoModal(null);
-        }}
-      >
-        {activeVideoModal && (
-          <div className="demo-video-dialog-content">
-            <div className="demo-video-dialog-head">
-              <div className="dialog-title-wrap">
-                <span className="dialog-class-tag">
-                  {activeVideoModal.subject} · {activeVideoModal.classLabel} · Taught by Dr. Shweta Agrawal
-                </span>
-                <strong className="dialog-video-title">{activeVideoModal.title}</strong>
-              </div>
-              <button
-                type="button"
-                className="demo-video-close"
-                onClick={() => setActiveVideoModal(null)}
-                aria-label="Close video player"
-              >
-                ✕ Close
-              </button>
-            </div>
-            <div className="demo-video-player">
-              {(() => {
-                const youtubeUrl = getYoutubeEmbedUrl(activeVideoModal.videoUrl);
-                if (youtubeUrl) {
-                  return (
-                    <iframe
-                      src={youtubeUrl}
-                      title={`${activeVideoModal.title} lecture player`}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      className="demo-video-iframe"
-                    />
-                  );
-                }
-                return (
-                  <video
-                    src={activeVideoModal.videoUrl}
-                    controls
-                    autoPlay
-                    preload="metadata"
-                    aria-label={activeVideoModal.title}
-                    className="demo-video-native"
-                  />
-                );
-              })()}
-            </div>
-          </div>
-        )}
-      </dialog>
     </div>
   );
 }

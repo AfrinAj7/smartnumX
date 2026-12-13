@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { hasRole } from "@/lib/rbac";
 import { listAdminEnrollments, manualEnrollUser } from "@/server/enrollments/enrollment-service";
-import { EnrollmentStatus } from "@prisma/client";
+import { DeliveryMode, EnrollmentStatus } from "@prisma/client";
 
 export async function GET(request: Request) {
   const session = await auth();
@@ -40,10 +40,15 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { userId, courseId, reason, validityDays } = body;
+    const { userId, courseId, reason, validityDays, deliveryMode } = body;
     if (!userId || !courseId) {
       return NextResponse.json({ error: "userId and courseId are required." }, { status: 400 });
     }
+
+    const validDeliveryMode =
+      deliveryMode && Object.values(DeliveryMode).includes(deliveryMode as DeliveryMode)
+        ? (deliveryMode as DeliveryMode)
+        : undefined;
 
     const ip = request.headers.get("x-forwarded-for") || undefined;
     const enrollment = await manualEnrollUser({
@@ -52,6 +57,7 @@ export async function POST(request: Request) {
       actorId: session.user.id,
       reason,
       validityDays: validityDays ? Number(validityDays) : undefined,
+      deliveryMode: validDeliveryMode,
       ip,
     });
 

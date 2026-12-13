@@ -4,14 +4,13 @@ import Image from "next/image";
 import { ChangeEvent, useState } from "react";
 import { DEFAULT_HOMEPAGE_CONTENT, type HomepageContent } from "@/server/site-content/homepage";
 
-type ListSection = "heroSlides" | "metrics" | "features" | "programs" | "plans" | "curricula" | "faculty" | "testimonials" | "faqs" | "demoVideos";
+type ListSection = "heroSlides" | "metrics" | "faculty" | "testimonials" | "faqs" | "demoVideos";
 type ObjectItem = Record<string, string | boolean | string[]>;
 
 const sections: Array<{ id: string; label: string }> = [
   { id: "general", label: "Brand & contact" },
-  { id: "hero", label: "Hero slides" },
-  { id: "proof", label: "Trust & about" },
-  { id: "programmes", label: "Programmes & curricula" },
+  { id: "hero", label: "Hero background" },
+  { id: "proof", label: "Trust metrics & about" },
   { id: "faculty", label: "Faculty & testimonials" },
   { id: "media", label: "Demo videos" },
   { id: "faq", label: "FAQs" },
@@ -19,12 +18,7 @@ const sections: Array<{ id: string; label: string }> = [
 ];
 
 const templates: Partial<Record<ListSection, ObjectItem>> = {
-  heroSlides: { eyebrow: "SMARTNUM · MATHEMATICS", headline: "New SmartNum programme", copy: "Edit this message before publishing.", primaryLabel: "Explore programmes", secondaryLabel: "Book an assessment", imageUrl: "", imageAlt: "" },
   metrics: { value: "", label: "New metric", verified: false },
-  features: { title: "New learning feature", description: "Describe only a confirmed SmartNum service." },
-  programs: { title: "New programme", badge: "GRADES 9–12", icon: "🎓", description: "Programme details to confirm.", offerBadge: "Free Demo Class Available", imageUrl: "", enabled: false },
-  plans: { title: "New plan", price: "[PRICE TO CONFIRM]", description: "Plan details to confirm.", inclusions: [], enabled: false },
-  curricula: { title: "New curriculum", summary: "Coverage to confirm.", strengths: [], imageUrl: "", altText: "", badge: "", enabled: false },
   faculty: { name: "", subject: "", qualification: "", experience: "", photoUrl: "", approved: false },
   testimonials: { quote: "", name: "", learnerClass: "", relation: "Parent", approved: false },
   faqs: { question: "", answer: "", published: false },
@@ -131,7 +125,7 @@ export function SiteContentEditor({ initialContent }: { initialContent: Homepage
     return String(err);
   }
 
-  async function uploadMedia(section: "heroSlides" | "programs" | "curricula" | "faculty" | "demoVideos", index: number, field: string, event: ChangeEvent<HTMLInputElement>) {
+  async function uploadMedia(section: "heroSlides" | "faculty" | "demoVideos", index: number, field: string, event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     setUploading(`${section}-${index}-${field}`);
@@ -183,7 +177,7 @@ export function SiteContentEditor({ initialContent }: { initialContent: Homepage
     }
   }
 
-  function renderAssetUpload(section: "heroSlides" | "programs" | "curricula" | "faculty" | "demoVideos", index: number, field: string, label: string, currentUrl?: string) {
+  function renderAssetUpload(section: "heroSlides" | "faculty" | "demoVideos", index: number, field: string, label: string, currentUrl?: string) {
     const key = `${section}-${index}-${field}`;
     const accepts = section === "demoVideos" && field === "videoUrl" ? "video/mp4" : "image/jpeg,image/png,image/webp,image/avif";
     const isVideoField = section === "demoVideos" && field === "videoUrl";
@@ -266,17 +260,18 @@ export function SiteContentEditor({ initialContent }: { initialContent: Homepage
 
           {activeSection === "hero" && (
             <div className="cms-list-editor">
-              <p className="cms-hint">Up to three slides. Keep claims verifiable; slides rotate on the public homepage.</p>
-              {content.heroSlides.map((slide, index) => <article className="cms-panel" key={`hero-${index}`}>
-                <div className="cms-card-heading"><h3>Slide {index + 1}</h3>{content.heroSlides.length > 1 && <button className="cms-remove" type="button" onClick={() => removeItem("heroSlides", index)}>Remove slide</button>}</div>
-                <TextField label="Eyebrow" value={slide.eyebrow} onChange={(value) => updateItem("heroSlides", index, "eyebrow", value)} />
-                <TextField label="Headline" value={slide.headline} onChange={(value) => updateItem("heroSlides", index, "headline", value)} />
-                <TextField label="Supporting copy" value={slide.copy} onChange={(value) => updateItem("heroSlides", index, "copy", value)} multiline />
-                <div className="cms-two-fields"><TextField label="Primary CTA label" value={slide.primaryLabel} onChange={(value) => updateItem("heroSlides", index, "primaryLabel", value)} /><TextField label="Secondary CTA label" value={slide.secondaryLabel} onChange={(value) => updateItem("heroSlides", index, "secondaryLabel", value)} /></div>
-                {renderAssetUpload("heroSlides", index, "imageUrl", "Upload hero image", slide.imageUrl)}
-                <TextField label="Image alt text" value={slide.imageAlt} onChange={(value) => updateItem("heroSlides", index, "imageAlt", value)} />
-              </article>)}
-              {content.heroSlides.length < 3 && <button className="button button-secondary" type="button" onClick={() => addItem("heroSlides")}>Add hero slide</button>}
+              <p className="cms-hint">
+                The homepage uses the clean &ldquo;Maths &amp; Science Made Clearer&rdquo; hero layout. Leave the image URL blank to use the default background, or override it below.
+              </p>
+              {content.heroSlides.slice(0, 1).map((slide, index) => (
+                <article className="cms-panel" key={`hero-${index}`}>
+                  <div className="cms-card-heading">
+                    <h3>Hero Background Image</h3>
+                  </div>
+                  {renderAssetUpload("heroSlides", index, "imageUrl", "Hero background image", slide.imageUrl)}
+                  <TextField label="Image alt text" value={slide.imageAlt} onChange={(value) => updateItem("heroSlides", index, "imageAlt", value)} />
+                </article>
+              ))}
             </div>
           )}
 
@@ -285,25 +280,8 @@ export function SiteContentEditor({ initialContent }: { initialContent: Homepage
               <article className="cms-panel"><div className="cms-card-heading"><h3>Trust metrics</h3><button className="cms-add" type="button" onClick={() => addItem("metrics")}>Add metric</button></div>
                 {content.metrics.map((metric, index) => <div className="cms-list-row" key={`metric-${index}`}><TextField label="Value" value={metric.value} onChange={(value) => updateItem("metrics", index, "value", value)} /><TextField label="Label" value={metric.label} onChange={(value) => updateItem("metrics", index, "label", value)} /><ToggleField label="Verified by owner" checked={metric.verified} onChange={(value) => updateItem("metrics", index, "verified", value)} /><button className="cms-remove" type="button" onClick={() => removeItem("metrics", index)}>Remove</button></div>)}
               </article>
-              <article className="cms-panel"><h3>About SmartNum</h3><TextField label="Section heading" value={content.aboutHeadline} onChange={(value) => updateField("aboutHeadline", value)} />
+              <article className="cms-panel"><h3>About page (/about)</h3><TextField label="Section heading" value={content.aboutHeadline} onChange={(value) => updateField("aboutHeadline", value)} />
                 {content.aboutParagraphs.map((paragraph, index) => <TextField key={`about-${index}`} label={`Paragraph ${index + 1}`} value={paragraph} onChange={(value) => updateField("aboutParagraphs", content.aboutParagraphs.map((item, itemIndex) => itemIndex === index ? value : item))} multiline />)}
-              </article>
-              <article className="cms-panel"><div className="cms-card-heading"><h3>Learning features</h3><button className="cms-add" type="button" onClick={() => addItem("features")}>Add feature</button></div>
-                {content.features.map((feature, index) => <div className="cms-list-row" key={`feature-${index}`}><TextField label="Title" value={feature.title} onChange={(value) => updateItem("features", index, "title", value)} /><TextField label="Description" value={feature.description} onChange={(value) => updateItem("features", index, "description", value)} multiline /><button className="cms-remove" type="button" onClick={() => removeItem("features", index)}>Remove</button></div>)}
-              </article>
-            </div>
-          )}
-
-          {activeSection === "programmes" && (
-            <div className="cms-panel-grid">
-              <article className="cms-panel"><div className="cms-card-heading"><h3>Programme cards</h3><button className="cms-add" type="button" onClick={() => addItem("programs")}>Add programme</button></div>
-                {content.programs.map((program, index) => <div className="cms-list-row" key={`program-${index}`}><TextField label="Programme Title" value={program.title} onChange={(value) => updateItem("programs", index, "title", value)} /><TextField label="Category Badge (e.g. GRADES 9–12, NEET, IIT-JEE)" value={program.badge || ""} onChange={(value) => updateItem("programs", index, "badge", value)} /><TextField label="Icon / Symbol (e.g. 🎓, ✚, ⚛, 👥, ❓, ▶)" value={program.icon || ""} onChange={(value) => updateItem("programs", index, "icon", value)} /><TextField label="Description" value={program.description} onChange={(value) => updateItem("programs", index, "description", value)} multiline /><TextField label="Offer Badge (e.g. Free Demo Class Available)" value={program.offerBadge || ""} onChange={(value) => updateItem("programs", index, "offerBadge", value)} />{renderAssetUpload("programs", index, "imageUrl", "Upload Card Background / Illustration", program.imageUrl)}<ToggleField label="Show publicly" checked={program.enabled} onChange={(value) => updateItem("programs", index, "enabled", value)} /><button className="cms-remove" type="button" onClick={() => removeItem("programs", index)}>Remove</button></div>)}
-              </article>
-              <article className="cms-panel"><div className="cms-card-heading"><h3>Plans and prices</h3><button className="cms-add" type="button" onClick={() => addItem("plans")}>Add plan</button></div>
-                {content.plans.map((plan, index) => <div className="cms-list-row" key={`plan-${index}`}><TextField label="Plan name" value={plan.title} onChange={(value) => updateItem("plans", index, "title", value)} /><TextField label="Price" value={plan.price} onChange={(value) => updateItem("plans", index, "price", value)} /><TextField label="Description" value={plan.description} onChange={(value) => updateItem("plans", index, "description", value)} multiline /><ToggleField label="Show publicly" checked={plan.enabled} onChange={(value) => updateItem("plans", index, "enabled", value)} /><button className="cms-remove" type="button" onClick={() => removeItem("plans", index)}>Remove</button></div>)}
-              </article>
-              <article className="cms-panel"><div className="cms-card-heading"><h3>Curriculum cards</h3><button className="cms-add" type="button" onClick={() => addItem("curricula")}>Add curriculum</button></div>
-                {content.curricula.map((curriculum, index) => <div className="cms-list-row" key={`curriculum-${index}`}><TextField label="Board / curriculum" value={curriculum.title} onChange={(value) => updateItem("curricula", index, "title", value)} /><TextField label="Summary" value={curriculum.summary} onChange={(value) => updateItem("curricula", index, "summary", value)} multiline />{renderAssetUpload("curricula", index, "imageUrl", "Upload curriculum image", curriculum.imageUrl)}<TextField label="Image alt text" value={curriculum.altText} onChange={(value) => updateItem("curricula", index, "altText", value)} /><ToggleField label="Show publicly" checked={curriculum.enabled} onChange={(value) => updateItem("curricula", index, "enabled", value)} /><button className="cms-remove" type="button" onClick={() => removeItem("curricula", index)}>Remove</button></div>)}
               </article>
             </div>
           )}

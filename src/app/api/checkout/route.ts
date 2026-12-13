@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireFreshSessionUser } from "@/lib/auth";
 import { createPendingOrder } from "@/server/orders/order-service";
 
 export async function POST(request: Request) {
-  const session = await auth();
-  if (!session?.user) {
-    return NextResponse.json({ error: "Please sign in to proceed to checkout." }, { status: 401 });
+  const authCheck = await requireFreshSessionUser();
+  if (!authCheck.user) {
+    return NextResponse.json({ error: authCheck.error }, { status: authCheck.status });
   }
 
   try {
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
         }
       | undefined;
 
-    const orderResult = await createPendingOrder(session.user.id, couponCode, studentDetails);
+    const orderResult = await createPendingOrder(authCheck.user.id, couponCode, studentDetails);
     return NextResponse.json({ data: orderResult }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to initiate checkout.";

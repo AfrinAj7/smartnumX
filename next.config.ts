@@ -27,6 +27,11 @@ const nextConfig: NextConfig = {
                 hostname: "encrypted-tbn1.gstatic.com",
                 pathname: "/**",
             },
+            {
+                protocol: "https",
+                hostname: "raw.githubusercontent.com",
+                pathname: "/**",
+            },
         ],
     },
 };

@@ -2,6 +2,80 @@
 
 ## Unreleased
 
+- **Homepage Content Reduction & Hero Redesign**:
+  - Redesigned `HeroCarousel` (`src/web-client/components/marketing/HeroCarousel.tsx`) to match the clean reference layout: **"Maths & Science Made Clearer"** with orange underline accent, *"Concepts • Practice • Test • Growth"*, pill CTAs (*Explore Batches →* and *Try a Free Test*), 3 icon pillars (*Classes 9–12*, *JEE & Olympiads*, *CBT Test Series*), and generated right-side illustration (`public/images/hero-student-wave.jpg`).
+  - Consolidated `SmartNumLandingView.tsx` from 14+ verbose sections down to 9 concise sections: merged *How It Works*, *Why SmartNum*, *Offerings*, and *Curricula* into a single 4-card *Why SmartNum?* strip + board pills; merged *Demo Videos* + *Book a Free Demo*; trimmed *Faculty*, *Testimonials*, and *FAQs* (top 4).
+  - Slimmed `CourseExplorer.tsx`, `VisitUsSection.tsx`, `SiteHeader.tsx` mega-menu descriptions, `SiteFooter.tsx` (removed duplicate counselling form & merged to 4 columns), and `DEFAULT_HOMEPAGE_CONTENT` in `src/server/site-content/homepage.ts`.
+- **Performance & Reliability Overhaul (Neon Pooling, Auth Caching, Batch Transactions)**:
+  - Updated `.env` with `pgbouncer=true&connect_timeout=15&pool_timeout=15&connection_limit=5` on pooled `DATABASE_URL`, added `DIRECT_URL` + `directUrl` in `prisma/schema.prisma`, and added additive production migration `prisma/migrations/20261201_add_attendance_audit_session_fk/migration.sql`.
+  - Added slow-query logging (`> 200ms`) in `src/lib/db.ts`.
+  - Wrapped `auth()` with React `cache()` (`getSession`) in `src/lib/auth.ts`, throttled JWT DB re-checks to at most every 60s (`dbCheckedAt`), and added `requireFreshSessionUser` for direct DB verification on payments and admin writes.
+  - Replaced per-student loops in `finishSession`, `markAllPresent`, and `/api/admin/attendance/sheet/swipe-save` with `createMany` and parameterized `INSERT ... ON CONFLICT DO UPDATE`, and parallelized independent reads in `sheet-service.ts`.
+  - Removed `ensureDefaultCoursesInDb()` from `GET /api/admin/courses`, added lightweight `GET /api/admin/attendance/classes`, and server-rendered initial courses/sheet in `/admin/attendance`.
+  - Cached `hasAnyAttendanceEligibility` for 60s in `src/server/attendance/eligibility.ts`.
+  - Added `GET /api/health` (`SELECT 1`) for keep-alive cron and `Server-Timing` headers on sheet/health endpoints.
+- **Phase 16D — Swipe Mode for Phones**:
+  - Built mobile-optimized `AttendanceSwipeView` (`src/admin/views/AttendanceSwipeView.tsx`):
+    - Full-screen deck presentation showing one student card at a time with student avatar, name, `SNX26-XXXX` student ID, email, and status badges.
+    - Touch & gesture support: Swipe Right = **Present** (green glow/badge), Swipe Left = **Absent** (red glow/badge) with physics-based card tilt and rotation.
+    - Big tap buttons for one-handed phone use without swiping.
+    - Progress tracker (`12 of 30`) and instant **Undo** button (`↩ Undo`) to step back and adjust previous cards.
+    - Summary screen reviewing Present, Absent, and Unmarked counts before final confirmation.
+    - Nothing is saved as final until the user presses **Finish & Finalize Session** or **Save Progress & Exit**.
+  - Added backend route `POST /api/admin/attendance/sheet/swipe-save` to stage or bulk-finalize swipe decisions atomically with audit logging.
+  - Linked `👆 Swipe mode` directly in the action bar of `/admin/attendance` with seamless state synchronization.
+- **Phase 16C — One-Screen Attendance Sheet**:
+  - Implemented the streamlined single-screen attendance dashboard at `/admin/attendance` matching the user reference image:
+    - Top header: SmartNum logo, title, and editable Date & Time chip (with minute precision).
+    - Class selection dropdown (`Course.targetClass` + `Course.title`) with direct link to class roster.
+    - One-click status cycling: `Not marked` -> `Present` -> `Absent` -> `Not marked` with optimistic UI and instant backend persistence to `AttendanceMark`.
+    - Live QR Display modal: full-screen QR code + 6-digit backup code with 30s auto-refresh countdown and background 5-second poll for student scans.
+    - "Mark all present" button marking all currently unmarked students as Present.
+    - "+ Add student" modal with choice between "Add to Class Roster" or "Today Only (Guest)" override.
+    - "Remove student" modal (`⋯`) requiring a remark for audit logging with choice between "Exclude for Today Only" or "Remove from Class".
+    - "Finish" button setting session status to `FINISHED` and auto-marking any remaining unmarked students as `ABSENT`.
+    - Export options in `.xlsx` (Excel) and `.csv` matching the table layout.
+  - Built backend `src/server/attendance/sheet-service.ts` and API endpoints:
+    - `GET /api/admin/attendance/sheet` (auto-creates or fetches `AttendanceSession` on class + date/time change)
+    - `POST /api/admin/attendance/sheet/mark` (updates individual mark)
+    - `POST /api/admin/attendance/sheet/mark-all-present`
+    - `POST /api/admin/attendance/sheet/finish`
+    - `POST /api/admin/attendance/sheet/override`
+    - `GET /api/admin/attendance/sheet/export` (Excel/CSV export)
+    - `GET /api/admin/attendance/sheet/qr` (minting dynamic tokens for classroom display)
+  - Updated `src/server/attendance/qr.ts` to seamlessly handle scans and 6-digit codes against the simplified `AttendanceSession` model.
+  - Added unit test suite in `src/server/attendance/sheet-service.test.ts`. 84 / 84 unit tests passing, clean typecheck and lint.
+- **Phase 16B — Class Roster & Auto-Mapping (`SNX26-0001`)**:
+  - Extended Prisma schema with `EnrollmentSource.ADMIN_ROSTER`, `StudentIdentity` (with `SNX26-0001` Postgres sequence), `BatchStudent` (linked directly to `Course`), `AttendanceSession`, `SessionStudentOverride`, and `AttendanceMark`, plus nullable `attendanceSessionId` on `AttendanceQrToken` and `AttendanceScanAttempt`; pushed to Neon.
+  - Built `src/server/attendance/roster-service.ts` with lowercase email normalization (preserving dots/`+tags`), CSV/Excel/paste parsing, preview categorization, transactional `SNX26-0001` ID allocation, idempotent `linkVerifiedUserToRoster`, `matchExistingAccounts`, and soft-remove with mandatory remark.
+  - Hooked `linkVerifiedUserToRoster` transactionally into `PrismaAuthRepository.consumeToken` on `EMAIL_VERIFICATION`.
+  - Added `/api/admin/attendance/classes/[courseId]/students`, `/api/admin/attendance/classes/match-existing`, and `/admin/attendance/classes/[courseId]/students` UI (`ClassRosterView.tsx`), plus 5 unit tests in `roster-service.test.ts`.
+- **Phase 16.6 — Leave Management (Text-Only)**:
+  - Extended `src/server/attendance/leave.ts` with `listStudentLeaves` and `listAdminLeaveQueue`, plus in-app notifications on leave decision.
+  - Added Student Leave APIs (`/api/student/attendance/leave` `GET`/`POST`, `/api/student/attendance/leave/[id]` `DELETE`) and Admin Leave Queue APIs (`/api/admin/attendance/leave` `GET`, `/api/admin/attendance/leave/[id]` `PATCH`).
+  - Built Student Leave UI at `/dashboard/attendance/leave` (`StudentLeaveView.tsx`) and Admin Leave Queue UI at `/admin/attendance/leave` (`AttendanceLeaveQueueView.tsx`), linked in `AttendanceSubNav.tsx`.
+- **Phase 16.5 — Student Attendance Dashboard & Scanner**:
+  - Installed `html5-qrcode` for in-browser camera QR scanning.
+  - Gated student `My Attendance` navigation and `/dashboard/attendance` on `attendanceEnabled` + `hasAnyAttendanceEligibility` (`WorkspaceShell.tsx`, `src/app/(student)/layout.tsx`).
+  - Built `src/server/attendance/student-queries.ts` and student APIs `/api/student/attendance/summary` (`GET`) and `/api/student/attendance/scan` (`POST` with rate limit, eligibility, grace overlap, and idempotent duplicate handling).
+  - Built `/dashboard/attendance` (`StudentAttendanceView.tsx` + `QrScannerModal.tsx` with camera permission/HTTPS/no-camera fallback + 6-digit fallback code form) and `/attendance/scan?t=...` (`PhoneQrScanLandingView.tsx` with sign-in redirect).
+- **Phase 16.4 — Dynamic QR Display**:
+  - Installed `qrcode` and `@types/qrcode`.
+  - Added `/api/admin/attendance/sessions/[id]/qr` (`GET`) and `/qr/refresh` (`POST`) using `getOrMintActiveQrToken` and `refreshQrToken` (SHA-256 hashed tokens, opaque 192-bit base64url payload, session-scoped 6-digit fallback code).
+  - Built full-screen classroom QR display at `/admin/attendance/sessions/[id]/display` (`AttendanceQrDisplayView.tsx`) with SVG countdown ring, 6-digit fallback code, auto-refresh before expiry, network-loss "Reconnecting..." banner, manual regenerate, and one-click Close Attendance.
+- **Phase 16.3 — Admin Attendance Dashboard**:
+  - Built `src/server/attendance/admin-queries.ts` for overview metrics, low-attendance alerts, paginated session lists, 5-second live session roster & scan attempts, raw vs effective attendance reports, and server-side CSV/XLSX export (5,000-row cap).
+  - Added Admin/Faculty APIs under `/api/admin/attendance/{overview,sessions,sessions/[id],sessions/[id]/live,records,reports,reports/export,settings}`.
+  - Added Admin UI views and routes: `/admin/attendance`, `/admin/attendance/sessions`, `/admin/attendance/sessions/[id]` (5s polling, manual mark modal with mandatory reason, change history modal), `/admin/attendance/reports`, and `/admin/attendance/settings`.
+  - Added `Attendance` link to `WorkspaceShell.tsx` admin navigation.
+- **Phase 16.2 — Attendance Backend Foundation**:
+  - Extended `prisma/schema.prisma` with `SessionStatus`, `SessionAttendanceStatus`, `AttendanceMethod`, `LeaveStatus`, `ScanResult`, `ClassSession` attendance columns, `AttendanceRecord`, `AttendanceQrToken`, `AttendanceScanAttempt`, `LeaveRequest`, and `AttendanceAuditLog`; pushed cleanly to Neon.
+  - Implemented `src/server/attendance/*` services: `settings.ts`, `audit.ts`, `eligibility.ts` (single source of truth), `sessions.ts` (create/open/close/cancel/lazy-close/auto-close with idempotent `ABSENT` finalization), `qr.ts` (SHA-256 token & 6-digit code hashing, grace overlap, rate limiting, `P2002` idempotent scan handling), `records.ts` (manual mark with mandatory reason & 48h instructor edit window), `leave.ts` (text-only leave requests), and `reports.ts` (effective leave status & percentage formula).
+  - Added `/api/cron/attendance-autoclose` secured by `CRON_SECRET` and 5 unit tests in `src/server/attendance/attendance.test.ts`.
+- **Phase 16.1 — Bulk Tuition Mapping & Enrollment Audit**:
+  - Extended Prisma schema (`DeliveryMode`, `EnrollmentSource` `ADMIN_BULK`/`FREE`, `Enrollment.deliveryMode`/`bulkJobId`, `Batch.code`, and `BulkEnrollmentJob`) and pushed to Neon.
+  - Built `src/server/enrollments/bulk-tuition-service.ts` supporting CSV/Excel parsing, DB candidate audit (already enrolled, test-series-only exclusion, paid-order candidates, missing `deliveryMode`), preview categorization, 200-row chunked transactional confirmation, audit logging, and 24-hour undo.
+  - Added Super Admin APIs under `/api/admin/enrollments/bulk-tuition` and UI at `/admin/enrollments/bulk-tuition`.
 - **Archived Courses & Test Series Discovery & 1-Click Restore**:
   - Identified soft-deleted and archived courses in PostgreSQL (`deletedAt != null` or `status = ARCHIVED`).
   - Added dedicated `📦 Archived` tab to `/admin/courses` displaying total archived counts and items.

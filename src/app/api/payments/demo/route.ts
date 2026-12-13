@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireFreshSessionUser } from "@/lib/auth";
 import { processDemoPayment } from "@/server/payments/demo-payment-service";
 
 export async function POST(request: Request) {
-  const session = await auth();
-  if (!session?.user) {
-    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  const authCheck = await requireFreshSessionUser();
+  if (!authCheck.user) {
+    return NextResponse.json({ error: authCheck.error }, { status: authCheck.status });
   }
 
   try {
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
 
     const result = await processDemoPayment({
       orderId,
-      userId: session.user.id,
+      userId: authCheck.user.id,
       simulateSuccess: Boolean(simulateSuccess),
       paymentMethod,
     });

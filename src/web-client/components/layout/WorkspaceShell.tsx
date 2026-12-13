@@ -10,6 +10,7 @@ import { SmartNumWordmark } from "./SmartNumWordmark";
 type WorkspaceShellProps = {
   role: AppRole;
   name: string;
+  showAttendance?: boolean;
   children: React.ReactNode;
 };
 
@@ -28,6 +29,7 @@ const adminNavigation: NavItem[] = [
   { label: "Question Bank", href: "/admin/questions", icon: "📝" },
   { label: "Coupons & Vouchers", href: "/admin/coupons", icon: "🏷️" },
   { label: "Learners & Enrolments", href: "/admin/enrollments", icon: "🎓" },
+  { label: "Attendance", href: "/admin/attendance", icon: "📅" },
   { label: "Orders & Demo Payments", href: "/admin/orders", icon: "💳" },
   { label: "Leads & Demo Requests", href: null, icon: "📥", badge: "Soon" },
   { label: "System Settings", href: null, icon: "⚙️", badge: "Soon" },
@@ -40,7 +42,6 @@ const learnerNavigation: NavItem[] = [
   { label: "Explore Batches", href: "/batches", icon: "🎓" },
   { label: "Explore Test Series", href: "/test-series", icon: "📝" },
   { label: "1-on-1 Doubts", href: null, icon: "❓", badge: "Soon" },
-  { label: "My Attendance", href: null, icon: "📅", badge: "Soon" },
 ];
 
 function getInitials(name: string) {
@@ -52,11 +53,18 @@ function getInitials(name: string) {
   return name.slice(0, 2).toUpperCase();
 }
 
-export function WorkspaceShell({ role, name, children }: WorkspaceShellProps) {
+export function WorkspaceShell({ role, name, showAttendance = false, children }: WorkspaceShellProps) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isAdmin = role !== "STUDENT" && pathname.startsWith("/admin");
-  const navigation = isAdmin ? adminNavigation : learnerNavigation;
+  const navigation = isAdmin
+    ? adminNavigation
+    : showAttendance
+      ? [
+          ...learnerNavigation,
+          { label: "My Attendance", href: "/dashboard/attendance", icon: "📅" },
+        ]
+      : learnerNavigation;
   const initials = getInitials(name);
 
   return (

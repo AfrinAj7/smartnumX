@@ -68,7 +68,7 @@ const testSeriesNavCategories: TestSeriesNavItem[] = [
     slug: "ts-class-9-12",
     badge: "Active",
     badgeType: "highlight",
-    desc: "Board and annual exam focused test series with CBT questions and step-by-step solutions.",
+    desc: "Board & annual exam CBT tests.",
     subcategories: [
       { label: "Class 9", href: "/test-series?category=ts-school-class-9" },
       { label: "Class 10 (Board)", href: "/test-series?category=ts-school-class-10" },
@@ -101,7 +101,7 @@ const testSeriesNavCategories: TestSeriesNavItem[] = [
     name: "IIT JEE (Main + Advanced)",
     slug: "ts-iit-jee-main-advanced",
     badge: "Advanced",
-    desc: "Rigorous mock tests with multi-pattern questions & all-India percentile prediction.",
+    desc: "Multi-pattern JEE mock tests.",
     subcategories: [
       { label: "Class 11th", href: "/test-series?category=ts-jee-adv-class-11" },
       { label: "Class 12th", href: "/test-series?category=ts-jee-adv-class-12" },
@@ -131,7 +131,7 @@ const testSeriesNavCategories: TestSeriesNavItem[] = [
     slug: "ts-iit-jee-main",
     badge: "CBT",
     badgeType: "highlight",
-    desc: "Computer-Based Test (CBT) mock exam series matching the latest NTA exam pattern.",
+    desc: "Latest NTA-pattern CBT mocks.",
     subcategories: [
       { label: "Class 11th", href: "/test-series?category=ts-jee-main-class-11" },
       { label: "Class 12th", href: "/test-series?category=ts-jee-main-class-12" },
@@ -163,7 +163,7 @@ const testSeriesNavCategories: TestSeriesNavItem[] = [
     slug: "ts-free-test-series",
     badge: "FREE",
     badgeType: "free",
-    desc: "Explore free practice assessments with instant automated evaluation and step-by-step solutions.",
+    desc: "Free practice tests with solutions.",
     subcategories: [
       { label: "Class 9 Physics & Chemistry", href: "/test-series/class-9th-physics-chemistry-mock-test" },
       { label: "View All Free Tests", href: "/test-series?free=true" },
@@ -191,21 +191,20 @@ const testSeriesNavCategories: TestSeriesNavItem[] = [
 ];
 
 const freeResourcesMenu = [
-  { label: "Chapter-Wise Study Notes", href: "/#why-smartnum", desc: "Concise theory summaries" },
-  { label: "NCERT & Board Worked Examples", href: "/#why-smartnum", desc: "Step-by-step problem breakdown" },
-  { label: "Previous-Year Question Papers (PYQs)", href: "/#why-smartnum", desc: "Last 5 years solved" },
-  { label: "Curated Practice Worksheets", href: "/#why-smartnum", desc: "Daily homework and drills" },
-  { label: "Weekly Free Topic Quizzes", href: "/#why-smartnum", desc: "Quick 10-minute self tests" },
+  { label: "Study Notes", href: "/#why-smartnum", desc: "Theory summaries" },
+  { label: "Worked Examples", href: "/#why-smartnum", desc: "Step-by-step solutions" },
+  { label: "Solved PYQs", href: "/#why-smartnum", desc: "Past board & JEE papers" },
+  { label: "Practice Worksheets", href: "/#why-smartnum", desc: "Chapter-wise drills" },
+  { label: "Free Topic Quizzes", href: "/#why-smartnum", desc: "Quick self tests" },
 ];
 
 const moreMenu = [
-  { label: "About SmartNum", href: "/about", desc: "Our story, founder & teaching ethos" },
-  { label: "Expert Faculty & Tutors", href: "/#teachers", desc: "Meet our verified subject experts" },
-  { label: "Campus Tour & Facilities", href: "/#visit-us", desc: "AC Smart classrooms & CCTV safety" },
-  { label: "Student Results & Wall of Fame", href: "/#why-smartnum", desc: "Real progress stories" },
-  { label: "Free Demo Class Video Gallery", href: "/#demo-classes", desc: "Watch sample lectures" },
-  { label: "Frequently Asked Questions", href: "/#faq", desc: "Got questions? We're here to help" },
-  { label: "Contact & Directions", href: "/#contact", desc: "Indirapuram campus location" },
+  { label: "About SmartNum", href: "/about", desc: "Our story & ethos" },
+  { label: "Faculty", href: "/#teachers", desc: "Meet our tutors" },
+  { label: "Visit Campus", href: "/#visit-us", desc: "Indirapuram centre" },
+  { label: "Student Results", href: "/#results", desc: "Verified feedback" },
+  { label: "Demo Classes", href: "/#demo-classes", desc: "Sample lectures" },
+  { label: "FAQs", href: "/#faq", desc: "Common questions" },
 ];
 
 function cleanDigits(value?: string) {

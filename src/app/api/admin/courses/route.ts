@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { auth } from "@/lib/auth";
+import { auth, requireFreshSessionUser } from "@/lib/auth";
 import { hasRole } from "@/lib/rbac";
 import {
   createCourse,
@@ -8,7 +8,6 @@ import {
   listCategories,
   listInstructors,
   listCentres,
-  ensureDefaultCoursesInDb,
 } from "@/server/courses/course-service";
 import { CourseStatus } from "@prisma/client";
 
@@ -39,9 +38,6 @@ export async function GET(request: Request) {
       ? (statusParam as CourseStatus)
       : undefined;
 
-  // Sync sample/default marketing courses if DB has none
-  await ensureDefaultCoursesInDb();
-
   const [result, categories, instructors, centres] = await Promise.all([
     listAdminCourses({ search, status, categoryId, page, pageSize }),
     listCategories(),
@@ -61,13 +57,15 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const actor = await getAdminActor();
-  if (actor instanceof NextResponse) return actor;
+  const authCheck = await requireFreshSessionUser(["SUPER_ADMIN", "INSTRUCTOR"]);
+  if (!authCheck.user) {
+    return NextResponse.json({ error: authCheck.error }, { status: authCheck.status });
+  }
 
   try {
     const body = await request.json();
     const ip = request.headers.get("x-forwarded-for") || undefined;
-    const course = await createCourse(body, actor.id, ip);
+    const course = await createCourse(body, authCheck.user.id, ip);
 
     return NextResponse.json({ data: course }, { status: 201 });
   } catch (error) {

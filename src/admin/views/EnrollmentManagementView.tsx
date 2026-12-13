@@ -42,6 +42,7 @@ export function EnrollmentManagementView() {
   const [formData, setFormData] = useState({
     userEmail: "",
     courseId: "",
+    deliveryMode: "PHYSICAL",
     validityDays: "365",
     reason: "Direct offline centre enrolment",
   });
@@ -96,6 +97,7 @@ export function EnrollmentManagementView() {
           body: JSON.stringify({
             userId: formData.userEmail,
             courseId: formData.courseId,
+            deliveryMode: formData.deliveryMode,
             validityDays: parseInt(formData.validityDays, 10),
             reason: formData.reason,
           }),
@@ -130,32 +132,53 @@ export function EnrollmentManagementView() {
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            setFormData({
-              userEmail: "",
-              courseId: courses[0]?.id || "",
-              validityDays: "365",
-              reason: "Direct offline centre enrolment",
-            });
-            setIsModalOpen(true);
-          }}
-          style={{
-            backgroundColor: "#2563eb",
-            color: "#ffffff",
-            padding: "0.625rem 1.25rem",
-            borderRadius: "0.5rem",
-            border: "none",
-            fontWeight: 600,
-            cursor: "pointer",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            boxShadow: "0 2px 4px rgba(37, 99, 235, 0.2)",
-          }}
-        >
-          <span>+</span> Grant Manual Enrolment
-        </button>
+        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
+          <Link
+            href="/admin/enrollments/bulk-tuition"
+            style={{
+              backgroundColor: "#f8fafc",
+              color: "#0f172a",
+              padding: "0.625rem 1rem",
+              borderRadius: "0.5rem",
+              border: "1px solid #cbd5e1",
+              fontWeight: 600,
+              textDecoration: "none",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              fontSize: "0.9rem",
+            }}
+          >
+            📋 Bulk Tuition Mapping
+          </Link>
+          <button
+            onClick={() => {
+              setFormData({
+                userEmail: "",
+                courseId: courses[0]?.id || "",
+                deliveryMode: "PHYSICAL",
+                validityDays: "365",
+                reason: "Direct offline centre enrolment",
+              });
+              setIsModalOpen(true);
+            }}
+            style={{
+              backgroundColor: "#2563eb",
+              color: "#ffffff",
+              padding: "0.625rem 1.25rem",
+              borderRadius: "0.5rem",
+              border: "none",
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              boxShadow: "0 2px 4px rgba(37, 99, 235, 0.2)",
+            }}
+          >
+            <span>+</span> Grant Manual Enrolment
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -367,6 +390,21 @@ export function EnrollmentManagementView() {
                       {c.title}
                     </option>
                   ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, color: "#334155", marginBottom: "0.25rem" }}>
+                  Delivery Mode
+                </label>
+                <select
+                  value={formData.deliveryMode}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, deliveryMode: e.target.value }))}
+                  style={{ width: "100%", padding: "0.625rem", borderRadius: "0.375rem", border: "1px solid #cbd5e1", backgroundColor: "#fff" }}
+                >
+                  <option value="PHYSICAL">Physical (Centre Classroom)</option>
+                  <option value="HYBRID">Hybrid (Centre + Online)</option>
+                  <option value="ONLINE">Online Only</option>
                 </select>
               </div>
 

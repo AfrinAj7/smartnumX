@@ -202,10 +202,10 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContent = {
     },
   ],
   metrics: [
-    { value: "1000+", label: "Students enrolled", verified: true },
-    { value: "75+", label: "Professional tutors", verified: true },
-    { value: "Any Board", label: "CBSE, ICSE, State & International Boards", verified: true },
-    { value: "Classes 9–12th", label: "Foundational, JEE & Olympiads", verified: true },
+    { value: "1000+", label: "Students", verified: true },
+    { value: "75+", label: "Tutors", verified: true },
+    { value: "All Boards", label: "CBSE, ICSE, IB & State", verified: true },
+    { value: "Classes 9–12", label: "Foundation, JEE & Olympiads", verified: true },
   ],
   features: [
     { title: "Smart classrooms", description: "Tech-supported classrooms help teachers make abstract maths ideas easier to see and understand." },
@@ -290,83 +290,63 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContent = {
   faculty: [
     {
       name: "Dr. Shweta Agrawal",
-      subject: "Higher Mathematics & Competitive Exams",
-      qualification: "Ph.D. | M.Sc in Mathematics | Assistant Professor | Lead Educator",
-      experience:
-        "Accomplished mathematician and researcher with a Ph.D. in Mathematics and extensive academic experience as an Assistant Professor. She specializes in breaking down complex concepts for Board exams, IIT-JEE Mains & Advanced, and Olympiad aspirants through conceptual clarity and first principles.",
-      photoUrl:
-        "https://content.jdmagicbox.com/v2/comp/meerut/y7/9999px121.x121.240511122551.s5y7/catalogue/dr-shweta-agarwal-garh-rd-meerut-meerut-cancer-hospitals-pftrp2h0ro.jpg",
+      subject: "Mathematics",
+      qualification: "Ph.D. Mathematics · Ex-Assistant Professor",
+      experience: "Concept-first coaching for Boards, IIT-JEE & Olympiads.",
+      photoUrl: "/images/editorial/Confident Mathematics Teacher Portrait.png",
       approved: true,
     },
     {
-      name: "Senior JEE Problem-Solving Specialist",
-      subject: "Advanced Mathematics & JEE Mains / Advanced",
-      qualification: "M.Tech / M.Sc Mathematics · 10+ Years Mentorship",
-      experience:
-        "Specialized in multi-concept synthesis linking coordinate geometry, algebra, and vectors. Expert in error-reduction techniques and time management strategies for IIT-JEE aspirants.",
-      photoUrl: "/images/why-smartnum-tutor.jpg",
+      name: "Senior JEE Specialist",
+      subject: "Advanced Maths",
+      qualification: "M.Tech / M.Sc · 10+ Years Experience",
+      experience: "Multi-concept problem solving & exam strategy.",
+      photoUrl: "/images/editorial/Senior JEE Specialist.png",
       approved: true,
     },
     {
       name: "Foundation & Olympiad Mentor",
-      subject: "Mathematics & Logical Reasoning (Classes 9–10)",
-      qualification: "B.Tech & Olympiad Coach · 8+ Years Experience",
-      experience:
-        "Dedicated to building rock-solid mathematical intuition for Classes 9 and 10 students. Focuses on elimination of fear in algebra, geometry proofs, and Olympiad-level puzzle solving.",
-      photoUrl: "/images/Confident Mathematics Teacher Portrait.png",
+      subject: "Olympiad Maths",
+      qualification: "B.Tech · 8+ Years Experience",
+      experience: "Strong algebra, geometry & Olympiad foundations.",
+      photoUrl: "/images/why-smartnum-tutor.jpg",
       approved: true,
     },
   ],
   testimonials: [
     {
       name: "Arnav Goel",
-      quote:
-        "Shweta ma'am is the reason I survived through jee period. I am currently studying at IIT Kanpur, and Shweta ma'am is still one of the best teacher's I've had. I would definitely recommend joining this tuition for JEE and boards.",
+      quote: "Shweta ma'am's clarity helped me crack JEE and reach IIT Kanpur.",
       approved: true,
       relation: "Student",
-      learnerClass: "JEE",
-    },
-    {
-      name: "Jaydeep Kumar Verma",
-      quote:
-        "The Magician Of Mathematics, How Easily Shweta mam teaches us just look so smooth.",
-      approved: true,
-      relation: "Student",
-      learnerClass: "12",
+      learnerClass: "IIT Kanpur · JEE",
     },
     {
       name: "Ananya Goel",
-      quote:
-        "The best tuition you can take for maths! Shweta ma'am is the reason I cracked JEE Advance to get into IIT! Also I got 99% in maths in 12th due to her giving us many tests for practise!\n\nRecommended for any student taking up PCM in 12th or preparing for IIT JEE",
+      quote: "Scored 99% in Class 12 Maths and cleared JEE Advanced with her practice tests.",
       approved: true,
       relation: "Student",
-      learnerClass: "IIT JEE",
-    },
-    {
-      name: "Nibha B",
-      quote:
-        "Studying at SmartNum Maths Academy completely transformed my JEE preparation. Shweta ma'am focuses heavily on concept clarity and previous year questions (PYQs). Thanks to her rigorous practice tests and personalized doubt-clearing sessions, I was able to clear JEE Advanced and secure a seat at IIT. Highly recommend for anyone looking for the best math coaching for Class 11 and 12!",
-      approved: true,
-      relation: "Student",
-      learnerClass: "12",
+      learnerClass: "Class 12 · IIT JEE",
     },
     {
       name: "Afrin J",
-      quote:
-        "If you want to excel in Class 12 CBSE Maths, SmartNum is the perfect place. Shweta ma'am provides excellent study material and conducts regular chapter-wise mock tests that build real confidence. I scored a 99% in my board exams entirely because of her dedicated guidance. She is undoubtedly one of the best math teachers for PCM students.",
+      quote: "Chapter-wise mock tests and 1-on-1 doubts helped me score 99% in CBSE Maths.",
       approved: true,
       relation: "Student",
-      learnerClass: "12",
+      learnerClass: "Class 12 CBSE",
     },
   ],
   faqs: [
-    { question: "Which classes and competitive exams does SmartNum support?", answer: "SmartNum supports Classes 9th to 12th for Any Board, along with targeted preparation for Foundational Courses, IIT-JEE Mains, IIT-JEE Advanced, and Olympiads.", published: true },
-    { question: "Which educational boards are covered?", answer: "We cover Any Board including CBSE, ICSE/ISC, UP State Board, and IB/IGCSE international curricula.", published: true },
-    { question: "What safety features does the center provide?", answer: "Our Indirapuram center features full CCTV surveillance, air-conditioned smart classrooms, and monitored learning spaces.", published: true },
-    { question: "Are one-to-one doubt sessions available?", answer: "Yes! Students can book dedicated 1-on-1 doubt clearing sessions with our faculty before exams or weekly tests.", published: true },
-    { question: "Is self-paced learning available?", answer: "Yes, students get access to recorded class modules and learning paths so they can review complex topics at their own pace.", published: true },
-    { question: "How do batch sizes work at SmartNum?", answer: "We maintain small batch sizes to ensure every student receives personalized attention and teacher interaction.", published: true },
-    { question: "Where is SmartNum located and how can I book a free demo?", answer: "We are located at 04224, ATS Advantage, Indirapuram, Ghaziabad, UP - 201014. You can book a free demo class by submitting our online form or calling +91 99589 66823", published: true },
+    { question: "Which classes and competitive exams does SmartNumX cover?", answer: "SmartNumX offers structured coaching for Classes 9–12 across all boards, along with Foundation, IIT-JEE (Main & Advanced), and Maths & Science Olympiads.", published: true },
+    { question: "Which school boards are supported?", answer: "We support CBSE, ICSE/ISC, UP State Board, and international IB/IGCSE curricula with tailored syllabus alignment.", published: true },
+    { question: "Where is the SmartNumX coaching centre located?", answer: "Our learning centre is located at 04224, ATS Advantage, Indirapuram, Ghaziabad, UP - 201014.", published: true },
+    { question: "Are 1-on-1 doubt clearing sessions included?", answer: "Yes, students get dedicated one-to-one doubt sessions with faculty before weekly tests and board exams.", published: true },
+    { question: "Do students get recorded video access for revision?", answer: "Yes, all enrolled students receive access to recorded lectures so they can revise difficult topics at their own pace.", published: true },
+    { question: "How do batch sizes work at SmartNumX?", answer: "We maintain small, focused batches so every learner receives individual attention and regular teacher feedback.", published: true },
+    { question: "What kind of test series is included?", answer: "Students practise through chapter-wise worksheets and CBT (Computer-Based Test) mock exams aligned with board and JEE patterns.", published: true },
+    { question: "What safety and classroom facilities are available?", answer: "Our Indirapuram campus features air-conditioned smart classrooms and full CCTV surveillance for a safe learning environment.", published: true },
+    { question: "Are online and offline classes both available?", answer: "Yes, students can join offline batches at our Indirapuram centre or opt for online/hybrid support.", published: true },
+    { question: "How can I book a free demo class?", answer: "Fill out the Book a Free Demo Class form on this page or call +91 99589 66823 to schedule your session.", published: true },
   ],
   demoVideos: [
     {

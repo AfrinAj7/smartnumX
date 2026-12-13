@@ -24,52 +24,37 @@ function getYoutubeEmbedUrl(value: string) {
   }
 }
 
-function getVideoTopics(video: DemoVideo): string[] {
-  const titleLower = video.title.toLowerCase();
-  const subjLower = video.subject.toLowerCase();
+function getSubjectBadgeColor(subject: string, index: number): string {
+  const s = subject.toLowerCase();
+  if (s.includes("math")) return "bg-[#0755B5]";
+  if (s.includes("phys")) return "bg-[#FF8500]";
+  if (s.includes("chem")) return "bg-[#7C3AED]";
+  if (s.includes("reason")) return "bg-[#0D9488]";
+  if (s.includes("olymp") || s.includes("jee")) return "bg-[#DB2777]";
 
-  if (titleLower.includes("quadratic")) {
-    return [
-      "Graphical derivation of roots and parabola vertex visualization",
-      "Discriminant analysis & nature of roots for CBSE Board exams",
-      "Factoring vs quadratic formula comparison with step-by-step proofs",
-      "Eliminating sign errors in negative coefficients",
-    ];
-  }
-  if (titleLower.includes("calculus") || titleLower.includes("limits")) {
-    return [
-      "Intuitive epsilon-delta understanding and limits first principles",
-      "Graphical visualization of continuous vs discontinuous curves",
-      "Algebraic factorization and standard limit theorems",
-      "Class 11 & 12 Board exam shortcuts and high-yield questions",
-    ];
-  }
-  if (titleLower.includes("jee") || subjLower.includes("jee") || titleLower.includes("mentorship")) {
-    return [
-      "Multi-concept synthesis linking algebra with coordinate geometry",
-      "Eliminating incorrect options using boundary condition checks",
-      "Time management strategies for JEE Mains & Advanced speed",
-      "Deep analysis of tricky past-year JEE trap questions",
-    ];
-  }
-  return [
-    `Core conceptual breakdown for ${video.subject}`,
-    `NCERT and Board syllabus alignment for ${video.classLabel}`,
-    "Step-by-step problem breakdown from first principles",
-    "Diagnostic error analysis and speed-improving tips",
+  const palette = [
+    "bg-[#0755B5]",
+    "bg-[#FF8500]",
+    "bg-[#7C3AED]",
+    "bg-[#0D9488]",
+    "bg-[#DB2777]",
   ];
+  return palette[index % palette.length];
 }
 
 export function DemoVideoGallery({ videos }: { videos: DemoVideo[] }) {
   const [activeVideo, setActiveVideo] = useState<DemoVideo | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
-  const [activeCardIndex, setActiveCardIndex] = useState(0);
-  const [openAccordionIndex, setOpenAccordionIndex] = useState<number | null>(0);
-  const [expandedCardIndices, setExpandedCardIndices] = useState<Record<number, boolean>>({});
 
   const trackRef = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+
+  // Mouse drag-to-scroll support
+  const isDraggingRef = useRef(false);
+  const startXRef = useRef(0);
+  const scrollLeftRef = useRef(0);
+  const movedRef = useRef(false);
 
   useEffect(() => {
     const element = dialog.current;
@@ -82,21 +67,12 @@ export function DemoVideoGallery({ videos }: { videos: DemoVideo[] }) {
     }
   }, [activeVideo]);
 
-  // Handle scroll position and enable/disable navigation buttons
   const checkScrollState = useCallback(() => {
     const el = trackRef.current;
     if (!el) return;
-    const isAtStart = el.scrollLeft <= 8;
-    const isAtEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 8;
-    setCanScrollLeft(!isAtStart);
-    setCanScrollRight(!isAtEnd);
-
-    // Estimate active index based on card width
-    const firstCard = el.firstElementChild as HTMLElement | null;
-    const cardWidth = firstCard ? firstCard.offsetWidth + 24 : 380;
-    const currentIndex = Math.round(el.scrollLeft / cardWidth);
-    setActiveCardIndex(Math.min(Math.max(0, currentIndex), Math.max(0, videos.length - 1)));
-  }, [videos.length]);
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 8);
+  }, []);
 
   useEffect(() => {
     const el = trackRef.current;
@@ -108,41 +84,39 @@ export function DemoVideoGallery({ videos }: { videos: DemoVideo[] }) {
       el.removeEventListener("scroll", checkScrollState);
       window.removeEventListener("resize", checkScrollState);
     };
-  }, [checkScrollState]);
+  }, [checkScrollState, videos.length]);
 
   const scrollByDirection = (direction: "left" | "right") => {
     const el = trackRef.current;
     if (!el) return;
     const firstCard = el.firstElementChild as HTMLElement | null;
-    const cardWidth = firstCard ? firstCard.offsetWidth + 24 : 380;
+    const cardWidth = firstCard ? firstCard.offsetWidth + 16 : 291;
     el.scrollBy({
       left: direction === "left" ? -cardWidth : cardWidth,
       behavior: "smooth",
     });
   };
 
-  const scrollToIndex = (index: number) => {
+  function handleMouseDown(e: React.MouseEvent<HTMLDivElement>) {
     const el = trackRef.current;
     if (!el) return;
-    const firstCard = el.firstElementChild as HTMLElement | null;
-    const cardWidth = firstCard ? firstCard.offsetWidth + 24 : 380;
-    el.scrollTo({
-      left: index * cardWidth,
-      behavior: "smooth",
-    });
-    setActiveCardIndex(index);
-  };
+    isDraggingRef.current = true;
+    movedRef.current = false;
+    startXRef.current = e.pageX - el.offsetLeft;
+    scrollLeftRef.current = el.scrollLeft;
+  }
 
-  const toggleCardDrawer = (index: number) => {
-    setExpandedCardIndices((prev) => ({
-      ...prev,
-      [index]: !prev[index],
-    }));
-  };
+  function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
+    if (!isDraggingRef.current || !trackRef.current) return;
+    const x = e.pageX - trackRef.current.offsetLeft;
+    const walk = x - startXRef.current;
+    if (Math.abs(walk) > 6) movedRef.current = true;
+    trackRef.current.scrollLeft = scrollLeftRef.current - walk;
+  }
 
-  const toggleAccordion = (index: number) => {
-    setOpenAccordionIndex((prev) => (prev === index ? null : index));
-  };
+  function handleMouseUpOrLeave() {
+    isDraggingRef.current = false;
+  }
 
   function renderPlayer(video: DemoVideo) {
     const youtubeUrl = getYoutubeEmbedUrl(video.videoUrl);
@@ -169,367 +143,183 @@ export function DemoVideoGallery({ videos }: { videos: DemoVideo[] }) {
     );
   }
 
-  // Fallback featured preview video if none are published
-  const fallbackVideo: DemoVideo = {
-    title: "SmartNum Teaching Approach: Classroom Walkthrough & Conceptual Maths",
-    subject: "Classroom Demo",
-    classLabel: "Classes 9–12 & JEE",
-    videoUrl: "https://www.youtube.com/watch?v=yXpQo9168C4",
-    thumbnailUrl: "/images/smartnum-classroom-backdrop.jpg",
-    altText: "SmartNum classroom teaching method walkthrough",
-    published: true,
-  };
+  if (videos.length === 0) return null;
 
   return (
-    <div className="demo-gallery-wrapper">
-      {videos.length > 0 ? (
-        <div className="demo-carousel-section" role="region" aria-label="Demo class video previews">
-          {/* Top Control Bar: Lecture Counter + Left/Right Navigation Arrows */}
-          <div className="demo-carousel-control-bar">
-            <div className="demo-carousel-meta">
-              <span className="demo-count-badge">
-                <span className="badge-spark-dot" aria-hidden="true" />
-                {videos.length} Sample {videos.length === 1 ? "Lecture" : "Lectures"}
-              </span>
-            </div>
-
-            <div className="demo-carousel-arrows">
-              <button
-                type="button"
-                className={`demo-arrow-btn ${!canScrollLeft ? "is-disabled" : ""}`}
-                onClick={() => scrollByDirection("left")}
-                disabled={!canScrollLeft}
-                aria-label="Previous sample class"
-                title="Previous class"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M19 12H5M12 19l-7-7 7-7" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                className={`demo-arrow-btn ${!canScrollRight ? "is-disabled" : ""}`}
-                onClick={() => scrollByDirection("right")}
-                disabled={!canScrollRight}
-                aria-label="Next sample class"
-                title="Next class"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          {/* Horizontal Scroll Track: All cards sit in a single row without wrapping */}
-          <div className="demo-carousel-track" ref={trackRef}>
-            {videos.map((video, idx) => {
-              const isCardExpanded = Boolean(expandedCardIndices[idx]);
-              const topics = getVideoTopics(video);
-
-              return (
-                <article
-                  className={`demo-video-card ${idx === activeCardIndex ? "is-active-card" : ""}`}
-                  key={`${video.title}-${video.videoUrl}-${idx}`}
-                >
-                  <button
-                    className="demo-video-poster"
-                    type="button"
-                    onClick={() => setActiveVideo(video)}
-                    aria-label={`Play preview: ${video.title}`}
-                  >
-                    {video.thumbnailUrl ? (
-                      <Image
-                        src={video.thumbnailUrl}
-                        alt={video.altText || `${video.title} preview`}
-                        fill
-                        sizes="(max-width: 768px) 85vw, 380px"
-                        className="demo-poster-img"
-                      />
-                    ) : (
-                      <div className="demo-video-empty">
-                        <span>SmartNum Class Preview</span>
-                      </div>
-                    )}
-                    <div className="demo-poster-overlay" />
-                    <span className="demo-preview-pill">
-                      <span className="pill-dot" aria-hidden="true" />
-                      Class 0{idx + 1} Preview
-                    </span>
-                    <span className="demo-video-play" aria-hidden="true">
-                      <span className="play-arrow">▶</span>
-                    </span>
-                  </button>
-
-                  <div className="demo-video-caption">
-                    <div className="demo-caption-top">
-                      <span className="demo-subj-badge">{video.subject}</span>
-                      <span className="demo-class-label">{video.classLabel}</span>
-                    </div>
-
-                    <h3 className="demo-video-title">{video.title}</h3>
-
-                    <div className="demo-card-actions">
-                      <button
-                        type="button"
-                        className="demo-play-text-btn"
-                        onClick={() => setActiveVideo(video)}
-                      >
-                        Watch sample lesson <span className="arrow" aria-hidden="true">→</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className={`demo-card-toggle-btn ${isCardExpanded ? "is-open" : ""}`}
-                        onClick={() => toggleCardDrawer(idx)}
-                        aria-expanded={isCardExpanded}
-                        title="View topics covered in this lecture"
-                      >
-                        <span>{isCardExpanded ? "Hide topics" : "Topics covered"}</span>
-                        <span className="toggle-chevron" aria-hidden="true">{isCardExpanded ? "▴" : "▾"}</span>
-                      </button>
-                    </div>
-
-                    {/* Expandable in-card syllabus drawer */}
-                    {isCardExpanded && (
-                      <div className="demo-card-drawer">
-                        <span className="drawer-heading">Key concepts in this clip:</span>
-                        <ul className="drawer-topics-list">
-                          {topics.map((topic, tIdx) => (
-                            <li key={tIdx}>{topic}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          {/* Navigation Dot Indicators */}
-          <div className="demo-carousel-indicators" role="tablist" aria-label="Lecture slides">
-            {videos.map((video, idx) => (
-              <button
-                key={`dot-${idx}`}
-                type="button"
-                className={`demo-indicator-dot ${idx === activeCardIndex ? "is-active" : ""}`}
-                onClick={() => scrollToIndex(idx)}
-                aria-label={`Jump to video ${idx + 1}: ${video.title}`}
-                title={`Lesson ${idx + 1}: ${video.title}`}
-              />
-            ))}
-          </div>
-
-          {/* Dynamic Accordion Section: 1 Accordion per Video */}
-          <div className="demo-accordions-container" aria-labelledby="demo-accordion-heading">
-            <div className="demo-accordion-header">
-              <span className="section-subkicker">Syllabus &amp; Concept Breakdown</span>
-              <h3 id="demo-accordion-heading" className="demo-accordion-title">
-                Explore What You&apos;ll Learn in Each Class
-              </h3>
-              <p className="demo-accordion-desc">
-                Select any preview lecture below to view the conceptual framework, key derivations, and practice methods taught at SmartNum.
-              </p>
-            </div>
-
-            <div className="demo-accordion-list">
-              {videos.map((video, idx) => {
-                const isOpen = openAccordionIndex === idx;
-                const topics = getVideoTopics(video);
-
-                return (
-                  <div
-                    className={`demo-accordion-item ${isOpen ? "is-open" : ""}`}
-                    key={`accordion-${video.title}-${idx}`}
-                  >
-                    <button
-                      type="button"
-                      className="demo-accordion-trigger"
-                      onClick={() => toggleAccordion(idx)}
-                      aria-expanded={isOpen}
-                      id={`accordion-btn-${idx}`}
-                      aria-controls={`accordion-panel-${idx}`}
-                    >
-                      <div className="trigger-left">
-                        <span className="trigger-num">0{idx + 1}</span>
-                        <div className="trigger-text-wrap">
-                          <div className="trigger-badges">
-                            <span className="trigger-badge subject">{video.subject}</span>
-                            <span className="trigger-badge class-label">{video.classLabel}</span>
-                          </div>
-                          <h4 className="trigger-title">{video.title}</h4>
-                        </div>
-                      </div>
-
-                      <div className="trigger-right">
-                        <span className="trigger-play-hint" onClick={(e) => { e.stopPropagation(); setActiveVideo(video); }}>
-                          Watch preview ▶
-                        </span>
-                        <span className="trigger-icon" aria-hidden="true">
-                          {isOpen ? "−" : "+"}
-                        </span>
-                      </div>
-                    </button>
-
-                    {isOpen && (
-                      <div
-                        className="demo-accordion-body"
-                        id={`accordion-panel-${idx}`}
-                        role="region"
-                        aria-labelledby={`accordion-btn-${idx}`}
-                      >
-                        <div className="accordion-body-grid">
-                          <div className="accordion-body-content">
-                            <h5 className="body-section-title">Concepts Covered in This Session:</h5>
-                            <ul className="accordion-topics-list">
-                              {topics.map((topic, tIdx) => (
-                                <li key={tIdx}>
-                                  <span className="topic-bullet" aria-hidden="true">✓</span>
-                                  <span>{topic}</span>
-                                </li>
-                              ))}
-                            </ul>
-
-                            <div className="accordion-body-actions">
-                              <button
-                                type="button"
-                                className="button-orange-primary"
-                                onClick={() => setActiveVideo(video)}
-                              >
-                                Play video lecture <span className="btn-arrow" aria-hidden="true">▶</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                className="button-soft-choice"
-                                onClick={() => scrollToIndex(idx)}
-                              >
-                                Focus card in slider ↑
-                              </button>
-
-                              <a className="button-link-demo" href="#book-demo">
-                                Book demo on this topic →
-                              </a>
-                            </div>
-                          </div>
-
-                          <div className="accordion-body-preview-card">
-                            <button
-                              type="button"
-                              className="accordion-mini-poster"
-                              onClick={() => setActiveVideo(video)}
-                              aria-label={`Play preview for ${video.title}`}
-                            >
-                              {video.thumbnailUrl ? (
-                                <Image
-                                  src={video.thumbnailUrl}
-                                  alt={video.altText || video.title}
-                                  fill
-                                  sizes="260px"
-                                  className="mini-poster-img"
-                                />
-                              ) : (
-                                <div className="demo-video-empty mini">
-                                  <span>SmartNum Preview</span>
-                                </div>
-                              )}
-                              <div className="mini-poster-overlay" />
-                              <span className="mini-play-icon" aria-hidden="true">▶</span>
-                            </button>
-                            <span className="mini-poster-label">Click to launch player</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+    <div className="w-full" role="region" aria-label="Sample Class Lectures">
+      {/* Header Row: Orange Dash + "Sample Class Lectures" + Circular Arrows */}
+      <div className="mb-5 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="inline-block h-[3px] w-7 shrink-0 rounded-full bg-[#FF8500]"
+          />
+          <h3
+            className="font-bold tracking-tight text-[#09265F]"
+            style={{ fontSize: "clamp(1.25rem, 2.2vw, 2rem)", lineHeight: 1.2 }}
+          >
+            Sample Class Lectures
+          </h3>
         </div>
-      ) : (
-        /* Empty State with Fallback Showcase Card */
-        <div className="demo-empty-showcase">
-          <div className="demo-empty-card">
-            <div className="demo-empty-content">
-              <span className="demo-empty-badge">
-                <span className="badge-spark" aria-hidden="true">🎬</span> Class Previews
-              </span>
-              <h3 className="demo-empty-title">
-                Class previews will appear here when SmartNum adds approved videos in Site Content.
-              </h3>
-              <p className="demo-empty-desc">
-                In the meantime, experience our teaching approach live in a free 1-on-1 demo session or watch our Indirapuram smart classroom walkthrough below.
-              </p>
-              <div className="demo-empty-actions">
-                <a className="button-gold-cta" href="#book-demo">
-                  Book a free demo class <span className="btn-arrow" aria-hidden="true">→</span>
-                </a>
-                <button
-                  type="button"
-                  className="button-soft-choice"
-                  onClick={() => setActiveVideo(fallbackVideo)}
-                >
-                  Watch classroom walkthrough <span aria-hidden="true">▶</span>
-                </button>
-              </div>
-            </div>
 
-            <div className="demo-empty-preview-box">
-              <button
-                type="button"
-                className="demo-fallback-poster"
-                onClick={() => setActiveVideo(fallbackVideo)}
-                aria-label="Play SmartNum classroom walkthrough video"
-              >
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => scrollByDirection("left")}
+            disabled={!canScrollLeft}
+            aria-label="Previous lecture"
+            className={`inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border transition ${
+              canScrollLeft
+                ? "border-slate-300 bg-white text-[#09265F] hover:border-[#09265F] hover:bg-slate-50"
+                : "cursor-not-allowed border-slate-200 bg-white/60 text-slate-300"
+            }`}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => scrollByDirection("right")}
+            disabled={!canScrollRight}
+            aria-label="Next lecture"
+            className={`inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border transition ${
+              canScrollRight
+                ? "border-[#09265F] bg-[#09265F] text-white hover:bg-[#061D49]"
+                : "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
+            }`}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      {/* Horizontally Scrollable Video Carousel */}
+      <div
+        ref={trackRef}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUpOrLeave}
+        onMouseLeave={handleMouseUpOrLeave}
+        className="flex cursor-grab active:cursor-grabbing gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {videos.map((video, idx) => {
+          const badgeColor = getSubjectBadgeColor(video.subject, idx);
+          return (
+            <button
+              key={`${video.title}-${video.videoUrl}-${idx}`}
+              type="button"
+              onClick={() => {
+                if (!movedRef.current) setActiveVideo(video);
+              }}
+              aria-label={`Play ${video.subject}: ${video.title}`}
+              className="group relative aspect-video w-[85%] max-w-[295px] sm:w-[275px] shrink-0 snap-start overflow-hidden rounded-xl bg-slate-900 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0785F5] focus-visible:ring-offset-2"
+            >
+              {video.thumbnailUrl ? (
                 <Image
-                  src={fallbackVideo.thumbnailUrl}
-                  alt="SmartNum classroom walkthrough preview"
+                  src={video.thumbnailUrl}
+                  alt={video.altText || video.title}
                   fill
-                  className="demo-poster-img"
-                  sizes="(max-width: 768px) 100vw, 480px"
+                  sizes="(max-width: 640px) 85vw, 275px"
+                  className="object-cover transition duration-300 group-hover:scale-105"
+                  unoptimized
                 />
-                <div className="demo-poster-overlay" />
-                <span className="demo-preview-pill">Teaching Approach</span>
-                <span className="demo-video-play" aria-hidden="true">
-                  <span className="play-arrow">▶</span>
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              ) : (
+                <div className="h-full w-full bg-gradient-to-br from-[#09265F] to-[#0755B5]" />
+              )}
 
-      {/* Accessible Video Lightbox Dialog */}
+              {/* Subtle Dark Scrim */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent"
+              />
+
+              {/* Centered Play Button */}
+              <span
+                aria-hidden="true"
+                className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/90 bg-black/45 text-white backdrop-blur-xs transition duration-200 group-hover:scale-110 group-hover:bg-[#FF8500] group-hover:border-[#FF8500]"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  className="ml-0.5"
+                >
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+              </span>
+
+              {/* Bottom Subject Overlay Pill + Optional Class Label */}
+              <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
+                <span
+                  className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-bold text-white shadow-xs ${badgeColor}`}
+                >
+                  {video.subject || "Lecture"}
+                </span>
+                {video.classLabel && (
+                  <span className="truncate rounded bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white/90">
+                    {video.classLabel}
+                  </span>
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Video Player Modal */}
       <dialog
-        className="demo-video-dialog"
         ref={dialog}
-        onClose={() => setActiveVideo(null)}
+        className="demo-video-dialog"
+        aria-label={activeVideo ? `${activeVideo.title} video` : "Demo class video"}
         onCancel={() => setActiveVideo(null)}
         onClick={(event) => {
-          if (event.target === event.currentTarget) setActiveVideo(null);
+          if (event.target === dialog.current) setActiveVideo(null);
         }}
       >
         {activeVideo && (
-          <div className="demo-video-dialog-content">
-            <div className="demo-video-dialog-head">
-              <div className="dialog-title-wrap">
-                <span className="dialog-class-tag">{activeVideo.subject} · {activeVideo.classLabel}</span>
-                <strong className="dialog-video-title">{activeVideo.title}</strong>
+          <div className="demo-dialog-frame">
+            <div className="demo-dialog-head">
+              <div>
+                <span className="section-kicker">
+                  {activeVideo.subject} · {activeVideo.classLabel}
+                </span>
+                <h3>{activeVideo.title}</h3>
               </div>
               <button
                 type="button"
-                className="demo-video-close"
+                className="demo-dialog-close"
                 onClick={() => setActiveVideo(null)}
                 aria-label="Close video player"
               >
-                ✕ Close
+                Close
               </button>
             </div>
-            <div className="demo-video-player">
-              {renderPlayer(activeVideo)}
-            </div>
+            <div className="demo-dialog-stage">{renderPlayer(activeVideo)}</div>
           </div>
         )}
       </dialog>

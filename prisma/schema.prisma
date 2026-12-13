@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum UserRole {
@@ -40,6 +41,52 @@ enum LessonType {
 enum EnrollmentSource {
   PURCHASE
   MANUAL
+  ADMIN_BULK
+  ADMIN_ROSTER
+  FREE
+}
+
+enum DeliveryMode {
+  ONLINE
+  PHYSICAL
+  HYBRID
+}
+
+enum SessionStatus {
+  SCHEDULED
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+enum SessionAttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+}
+
+enum AttendanceMethod {
+  QR
+  CODE
+  MANUAL
+  AUTO_FINALIZE
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum ScanResult {
+  OK
+  EXPIRED
+  INVALID
+  DUPLICATE
+  NOT_ELIGIBLE
+  SESSION_CLOSED
+  RATE_LIMITED
 }
 
 enum EnrollmentStatus {
@@ -132,6 +179,9 @@ model User {
   taughtBatches     Batch[]            @relation("BatchInstructor")
   enrollments       Enrollment[]
   attendance        Attendance[]
+  attendanceRecords AttendanceRecord[]
+  leaveRequests     LeaveRequest[]
+  studentIdentity   StudentIdentity?
   orders            Order[]
   authoredAnnouncements Announcement[]
   announcementReads AnnouncementRead[]
@@ -197,15 +247,16 @@ enum ProductMode {
 }
 
 model Centre {
-  id        String   @id @default(cuid())
+  id        String         @id @default(cuid())
   name      String
-  city      String   @default("Indirapuram, Ghaziabad")
+  city      String         @default("Indirapuram, Ghaziabad")
   address   String?
   phone     String?
-  isActive  Boolean  @default(true)
+  isActive  Boolean        @default(true)
   courses   Course[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  sessions  ClassSession[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 }
 
 model Category {
@@ -265,6 +316,10 @@ model Course {
   centre                Centre?      @relation(fields: [centreId], references: [id], onDelete: SetNull)
   modules               Module[]
   batches               Batch[]
+  classSessions         ClassSession[]
+  attendanceSessions    AttendanceSession[]
+  rosterStudents        BatchStudent[]
+  leaveRequests         LeaveRequest[]
   enrollments           Enrollment[]
   orderItems            OrderItem[]
   reviews               Review[]
@@ -311,6 +366,7 @@ model Lesson {
 model Batch {
   id           String     @id @default(cuid())
   courseId     String
+  code         String?
   name         String
   instructorId String?
   startDate    DateTime
@@ -325,44 +381,266 @@ model Batch {
 
   @@index([courseId, startDate])
   @@index([instructorId])
+  @@index([code])
 }
 
 model ClassSession {
-  id        String       @id @default(cuid())
-  batchId   String
-  title     String
-  startsAt  DateTime
-  endsAt    DateTime
-  meetingUrl String?
-  venue     String?
-  status    String       @default("scheduled")
-  batch     Batch        @relation(fields: [batchId], references: [id], onDelete: Restrict)
-  attendance Attendance[]
+  id                 String                  @id @default(cuid())
+  courseId           String?
+  batchId            String?
+  centreId           String?
+  title              String
+  startsAt           DateTime
+  endsAt             DateTime
+  meetingUrl         String?
+  venue              String?
+  status             String                  @default("scheduled")
+  attendanceStatus   SessionStatus           @default(SCHEDULED)
+  attendanceOpenedAt DateTime?
+  attendanceClosedAt DateTime?
+  qrRefreshSec       Int                     @default(30)
+  qrGraceSec         Int                     @default(5)
+  lateAfterMin       Int?
+  requirePin         Boolean                 @default(false)
+  currentPinHash     String?
+  createdById        String?
+  course             Course?                 @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  batch              Batch?                  @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  centre             Centre?                 @relation(fields: [centreId], references: [id], onDelete: SetNull)
+  attendance         Attendance[]
+  records            AttendanceRecord[]
+  qrTokens           AttendanceQrToken[]
+  scanAttempts       AttendanceScanAttempt[]
+  auditLogs          AttendanceAuditLog[]
 
   @@index([batchId, startsAt])
+  @@index([courseId, startsAt])
+  @@index([attendanceStatus, endsAt])
 }
 
 model Enrollment {
-  id          String           @id @default(cuid())
-  userId      String
-  courseId    String
-  batchId     String?
-  orderId     String?
-  source      EnrollmentSource @default(PURCHASE)
-  status      EnrollmentStatus @default(ACTIVE)
-  startedAt   DateTime         @default(now())
-  expiresAt   DateTime?
-  user        User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  course      Course           @relation(fields: [courseId], references: [id], onDelete: Restrict)
-  batch       Batch?           @relation(fields: [batchId], references: [id], onDelete: SetNull)
-  order       Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  progress    LessonProgress[]
-  certificate Certificate?
-  attempts    Attempt[]
+  id                String             @id @default(cuid())
+  userId            String
+  courseId          String
+  batchId           String?
+  orderId           String?
+  deliveryMode      DeliveryMode?
+  source            EnrollmentSource   @default(PURCHASE)
+  status            EnrollmentStatus   @default(ACTIVE)
+  createdById       String?
+  bulkJobId         String?
+  startedAt         DateTime           @default(now())
+  expiresAt         DateTime?
+  user              User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  course            Course             @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  batch             Batch?             @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  order             Order?             @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  progress          LessonProgress[]
+  certificate       Certificate?
+  attempts          Attempt[]
+  attendanceRecords AttendanceRecord[]
 
   @@unique([userId, courseId])
   @@index([courseId, status])
   @@index([userId, status])
+  @@index([deliveryMode, status])
+  @@index([bulkJobId])
+}
+
+model AttendanceRecord {
+  id           String                  @id @default(cuid())
+  sessionId    String
+  userId       String
+  enrollmentId String
+  status       SessionAttendanceStatus
+  method       AttendanceMethod
+  markedAt     DateTime                @default(now())
+  markedById   String?
+  deviceHash   String?
+  ip           String?
+  geoPassed    Boolean?
+  note         String?                 @db.Text
+  session      ClassSession            @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  enrollment   Enrollment              @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, userId])
+  @@index([userId, markedAt])
+  @@index([sessionId, status])
+}
+
+model AttendanceQrToken {
+  id                  String             @id @default(cuid())
+  sessionId           String?
+  attendanceSessionId String?
+  tokenHash           String             @unique
+  codeHash            String?
+  issuedAt            DateTime           @default(now())
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  session             ClassSession?      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  attendanceSession   AttendanceSession? @relation(fields: [attendanceSessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, expiresAt])
+  @@index([attendanceSessionId, expiresAt])
+  @@index([sessionId, codeHash])
+  @@index([attendanceSessionId, codeHash])
+}
+
+model AttendanceScanAttempt {
+  id                  String             @id @default(cuid())
+  sessionId           String?
+  attendanceSessionId String?
+  userId              String
+  result              ScanResult
+  ip                  String?
+  userAgent           String?
+  at                  DateTime           @default(now())
+  session             ClassSession?      @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  attendanceSession   AttendanceSession? @relation(fields: [attendanceSessionId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, at])
+  @@index([attendanceSessionId, at])
+  @@index([userId, at])
+}
+
+// ==========================================
+// PHASE 16 SIMPLIFIED ONE-SCREEN ATTENDANCE
+// ==========================================
+
+model StudentIdentity {
+  id            String                   @id @default(cuid())
+  emailLower    String                   @unique
+  studentCode   String                   @unique
+  name          String
+  userId        String?                  @unique
+  createdAt     DateTime                 @default(now())
+  linkedAt      DateTime?
+  user          User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  rosterEntries BatchStudent[]
+  overrides     SessionStudentOverride[]
+  marks         AttendanceMark[]
+
+  @@index([userId])
+}
+
+model BatchStudent {
+  id                    String          @id @default(cuid())
+  courseId              String
+  identityId            String
+  status                String          @default("ACTIVE")
+  addedById             String
+  addedRemark           String?
+  removedById           String?
+  removedRemark         String?
+  removedAt             DateTime?
+  endEnrollmentOnRemove Boolean         @default(false)
+  createdAt             DateTime        @default(now())
+  course                Course          @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  identity              StudentIdentity @relation(fields: [identityId], references: [id], onDelete: Restrict)
+
+  @@unique([courseId, identityId])
+  @@index([courseId, status])
+}
+
+model AttendanceSession {
+  id           String                   @id @default(cuid())
+  courseId     String
+  startsAt     DateTime
+  status       String                   @default("OPEN")
+  createdById  String
+  finishedAt   DateTime?
+  course       Course                   @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  overrides    SessionStudentOverride[]
+  marks        AttendanceMark[]
+  qrTokens     AttendanceQrToken[]
+  scanAttempts AttendanceScanAttempt[]
+  auditLogs    AttendanceAuditLog[]
+
+  @@unique([courseId, startsAt])
+  @@index([courseId, status])
+}
+
+model SessionStudentOverride {
+  id        String            @id @default(cuid())
+  sessionId String
+  identityId String
+  type      String
+  remark    String
+  byId      String
+  createdAt DateTime          @default(now())
+  session   AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  identity  StudentIdentity   @relation(fields: [identityId], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, identityId])
+}
+
+model AttendanceMark {
+  id         String            @id @default(cuid())
+  sessionId  String
+  identityId String
+  status     String
+  method     String
+  markedAt   DateTime          @default(now())
+  markedById String?
+  remark     String?
+  session    AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  identity   StudentIdentity   @relation(fields: [identityId], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, identityId])
+  @@index([sessionId, status])
+}
+
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  userId       String
+  courseId     String
+  batchId      String?
+  fromDate     DateTime    @db.Date
+  toDate       DateTime    @db.Date
+  reason       String      @db.Text
+  status       LeaveStatus @default(PENDING)
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?     @db.Text
+  createdAt    DateTime    @default(now())
+  user         User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  course       Course      @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
+  @@index([courseId, fromDate, toDate])
+}
+
+model AttendanceAuditLog {
+  id                  String             @id @default(cuid())
+  actorId             String
+  action              String
+  sessionId           String?
+  attendanceSessionId String?
+  recordId            String?
+  userId              String?
+  before              Json?
+  after               Json?
+  reason              String?            @db.Text
+  at                  DateTime           @default(now())
+  session             ClassSession?      @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  attendanceSession   AttendanceSession? @relation(fields: [attendanceSessionId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, at])
+  @@index([attendanceSessionId, at])
+  @@index([userId, at])
+}
+
+model BulkEnrollmentJob {
+  id        String    @id @default(cuid())
+  adminId   String
+  fileName  String?
+  status    String    @default("PREVIEW")
+  report    Json
+  createdAt DateTime  @default(now())
+  undoneAt  DateTime?
+
+  @@index([adminId, createdAt])
 }
 
 model LessonProgress {
